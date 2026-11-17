@@ -270,7 +270,7 @@ declare global {
       >;
 
       export function bind<
-        Owner extends Marko.Component,
+        Owner extends MarkoComponent,
         OwnerHandlers extends ComponentEventHandlers<Owner>,
         Handler extends
           keyof OwnerHandlers | ((...args: any) => any) | false | void,
@@ -918,12 +918,19 @@ type BodyParamsWithDefault<Body extends AnyMarkoBody> =
       : Params
     : never;
 
-type ComponentEventHandlers<Component extends Marko.Component> = {
+// `marko@5`'s `Marko.Component`, read off the namespace's value so that types
+// without it (Marko 6's) find `never` rather than an error.
+type MarkoComponent = typeof Marko extends {
+  Component: abstract new (...args: any) => infer Component;
+}
+  ? Component
+  : never;
+type ComponentEventHandlers<Component extends MarkoComponent> = {
   [
     K in Exclude<
       keyof Component,
       Exclude<
-        keyof Marko.Component,
+        keyof MarkoComponent,
         "emit" | "setState" | "setStateDirty" | "forceUpdate"
       >
     >
