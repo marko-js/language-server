@@ -40,6 +40,7 @@ const getCanonicalFileName = ts.sys.useCaseSensitiveFileNames
   : (fileName: string) => fileName.toLowerCase();
 const fsPathReg = /^(?:[./\\]|[A-Z]:)/i;
 const importTagReg = /^<([^>]+)>$/;
+const nodeModulesReg = /[/\\]node_modules[/\\]/;
 const modulePartsReg = /^((?:@(?:[^/]+)\/)?(?:[^/]+))(.*)$/;
 const isRemapExtensionReg = /\.ts$/;
 const isSourceMapExtensionReg = /\.map$/;
@@ -266,6 +267,10 @@ export default function run(opts: Options) {
             if (fsPathReg.test(moduleName)) {
               // For fs paths just see if it exists on disk.
               resolvedFileName = path.resolve(containingFile, "..", moduleName);
+              // As TypeScript treats a relative import through `node_modules`, a
+              // path into one (eg a tag resolved to its template's path rather
+              // than its package's name) reaches a library, not the project.
+              isExternalLibraryImport = nodeModulesReg.test(resolvedFileName);
             } else {
               // For other paths we treat it as a node_module and try resolving
               // that modules `package.json`. If the `package.json` exists then we'll
