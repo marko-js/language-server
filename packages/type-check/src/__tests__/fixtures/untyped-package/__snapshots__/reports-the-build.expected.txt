@@ -6,4 +6,12 @@ Could not find a declaration file for module 'jspkg/tags/js-tag/index.marko'. 'n
 src/app.marko:6:2 - error TS7016
 Could not find a declaration file for module 'jspkg/tags/plain-tag/index.marko'. 'node_modules/jspkg/tags/plain-tag/index.marko' implicitly has an 'any' type.
 
+src/relative.marko:2:22 - error TS7016
+Could not find a declaration file for module '../node_modules/jspkg/tags/plain-tag/index.marko'. 'node_modules/jspkg/tags/plain-tag/index.marko' implicitly has an 'any' type.
+
+src/tag-import.ts:3:19 - error TS7016
+Could not find a declaration file for module '<js-tag>'. 'node_modules/jspkg/tags/js-tag/index.marko' implicitly has an 'any' type.
+
 dist/app.d.marko.ts
+dist/relative.d.marko.ts
+dist/tag-import.d.ts
