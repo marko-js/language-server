@@ -1,5 +1,15 @@
 # @marko/type-check
 
+## 3.4.1
+
+### Patch Changes
+
+- [#667](https://github.com/marko-js/language-server/pull/667) [`c0d52e1`](https://github.com/marko-js/language-server/commit/c0d52e1848e4cf591fc6871c7d25436af502f6e8) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Treat a template reached by a path into `node_modules` as a library's, as TypeScript treats a relative import through `node_modules`. A tag imported by its template's path rather than its package's name (the `<tag>` shorthand in a `.ts` file, a relative `../node_modules/...` import, or a tag that an older `@marko/compiler` did not name by its package) was read as a file of the project: `mtc` failed with TS6307 and TS6059, and wrote the package's template into `outDir`.
+
+- [#669](https://github.com/marko-js/language-server/pull/669) [`30836de`](https://github.com/marko-js/language-server/commit/30836def639d6e206a57579dfebf8335ffae8984) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Export a template's API again in a Marko 5 app with `@marko/run`, which reads it to type a layout's input: a Tags API layout failed with `@marko/run` before 0.11.19, and one whose `<return>` reads its input failed with `Type 'Input' recursively references itself as a base type`.
+- Updated dependencies [[`30836de`](https://github.com/marko-js/language-server/commit/30836def639d6e206a57579dfebf8335ffae8984)]:
+  - @marko/language-tools@3.0.1
+
 ## 3.4.0
 
 ### Minor Changes
