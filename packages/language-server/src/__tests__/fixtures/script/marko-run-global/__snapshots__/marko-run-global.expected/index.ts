@@ -17,4 +17,6 @@ export default Marko._.template((input: Input) => {
   );
   Marko._.noop({ component, state, out, input, $global, $signal });
 }, Marko.Component);
+const __marko_internal_api = "class";
+export { __marko_internal_api as "~api" };
 //     ^?

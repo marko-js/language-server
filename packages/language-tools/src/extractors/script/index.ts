@@ -130,7 +130,10 @@ export interface ExtractScriptOptions {
    */
   runtimeTypesCode?: string;
   translator: Meta["config"]["translator"];
-  /** Whether the project has `@marko/run`'s types, whose `$global` is. */
+  /**
+   * Whether the project has `@marko/run`'s types: `$global` is their context,
+   * and a template where either API can be used exports `"~api"` for them.
+   */
   markoRun?: boolean;
 }
 export function extractScript(opts: ExtractScriptOptions) {
@@ -516,6 +519,14 @@ class ScriptExtractor {
     );
     if (exportName) {
       this.#extractor.write(`export default ${exportName};\n`);
+    }
+    if (this.#interop && this.#markoRun) {
+      // `@marko/run` types a layout's input by this, as the template's own
+      // type can be read from that input.
+      const apiVar = varLocal("api");
+      this.#extractor.write(
+        `const ${apiVar} = "${this.#api}";\nexport { ${apiVar} as "~api" };\n`,
+      );
     }
 
     this.#writeTemplates();
