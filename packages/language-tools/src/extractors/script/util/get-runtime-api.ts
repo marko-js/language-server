@@ -73,17 +73,14 @@ function detectAPIFromProgram(
   program: Node.Program,
 ): RuntimeAPI | void {
   // A `use tags` or `use class` comment at the start of the template: the
-  // parser gives a comment to the node after it (the program, if none is).
+  // parser gives comments to the next node that takes them (eg not a doctype).
   const firstStatic = program.static[0];
-  const firstChild = program.body[0];
+  const firstChild = program.body.find(isCommentable);
   const first =
     firstStatic && (!firstChild || firstStatic.start < firstChild.start)
       ? firstStatic
       : firstChild;
-  const comment = (
-    first ? (first as Partial<Node.Commentable>).comments : program.comments
-  )?.[0];
-  if (comment) {
+  for (const comment of (first || program).comments || []) {
     switch (parsed.read(comment.value).trim()) {
       case "use tags":
         return RuntimeAPI.tags;
@@ -103,6 +100,19 @@ function detectAPIFromProgram(
   }
 
   return detectAPIFromBody(parsed, program.body);
+}
+
+function isCommentable(
+  child: Node.ChildNode,
+): child is Node.ChildNode & Node.Commentable {
+  switch (child.type) {
+    case NodeType.Text:
+    case NodeType.Doctype:
+    case NodeType.Declaration:
+    case NodeType.CDATA:
+      return false;
+  }
+  return true;
 }
 
 function detectAPIFromBody(

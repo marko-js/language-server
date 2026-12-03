@@ -14,8 +14,10 @@ export default Marko._.template((input: Input) => {
   );
   __marko_internal_module_2().default._({});
   __marko_internal_module_3().default._({});
+  __marko_internal_module_4().default._({});
   Marko._.noop({ component, state, out, input, $global, $signal });
 }, Marko.Component);
 declare function __marko_internal_module_1(): typeof import("./components/first.marko");
 declare function __marko_internal_module_2(): typeof import("./components/before-export.marko");
 declare function __marko_internal_module_3(): typeof import("./components/line.marko");
+declare function __marko_internal_module_4(): typeof import("./components/with-doctype.marko");
