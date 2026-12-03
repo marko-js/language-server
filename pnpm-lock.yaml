@@ -78,7 +78,7 @@ importers:
         specifier: ^5.43.5
         version: 5.43.5
       '@marko/language-tools':
-        specifier: ^3.0.1
+        specifier: ^3.0.2
         version: link:../language-tools
       axe-core:
         specifier: ^4.14.0
@@ -179,7 +179,7 @@ importers:
         specifier: ^5.43.5
         version: 5.43.5
       '@marko/language-tools':
-        specifier: ^3.0.1
+        specifier: ^3.0.2
         version: link:../language-tools
       arg:
         specifier: ^5.0.2

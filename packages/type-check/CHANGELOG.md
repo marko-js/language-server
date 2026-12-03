@@ -1,5 +1,13 @@
 # @marko/type-check
 
+## 3.4.2
+
+### Patch Changes
+
+- [#670](https://github.com/marko-js/language-server/pull/670) [`c6546f0`](https://github.com/marko-js/language-server/commit/c6546f078db5dc60704136cd998fa9641e864799) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Read a `<!-- use tags -->` or `<!-- use class -->` comment that comes before a template's `<!doctype html>`, or after another comment at its start, as the compiler does.
+- Updated dependencies [[`c6546f0`](https://github.com/marko-js/language-server/commit/c6546f078db5dc60704136cd998fa9641e864799)]:
+  - @marko/language-tools@3.0.2
+
 ## 3.4.1
 
 ### Patch Changes
