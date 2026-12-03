@@ -145,7 +145,7 @@
     "@vscode/vsce": "^4.1.0",
     "ovsx": "^1.4.0",
     "tsx": "^4.23.15",
-    "vscode-languageclient": "^11.0.0"
+    "vscode-languageclient": "^12.0.0"
   },
   "engines": {
     "vscode": "^1.116.0"
