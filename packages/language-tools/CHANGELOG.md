@@ -1,5 +1,11 @@
 # @marko/language-tools
 
+## 3.0.1
+
+### Patch Changes
+
+- [#669](https://github.com/marko-js/language-server/pull/669) [`30836de`](https://github.com/marko-js/language-server/commit/30836def639d6e206a57579dfebf8335ffae8984) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Export a template's API again in a Marko 5 app with `@marko/run`, which reads it to type a layout's input: a Tags API layout failed with `@marko/run` before 0.11.19, and one whose `<return>` reads its input failed with `Type 'Input' recursively references itself as a base type`.
+
 ## 3.0.0
 
 ### Major Changes
