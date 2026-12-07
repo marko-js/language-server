@@ -1,5 +1,11 @@
 # @marko/language-tools
 
+## 3.0.3
+
+### Patch Changes
+
+- [#674](https://github.com/marko-js/language-server/pull/674) [`55a6fd2`](https://github.com/marko-js/language-server/commit/55a6fd2fc59cc05e5c74b440c25add878a25369d) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Type check `marko.internal.d.ts` on Marko 6's types, which have no `Marko.Component`, without errors when a project checks declaration files.
+
 ## 3.0.2
 
 ### Patch Changes
