@@ -257,7 +257,9 @@ export function crawlProgramScope(
               if (parsedParams) {
                 for (const param of parsedParams) {
                   checkForMutations(bodyScope, param);
-                  for (const name of getIdentifiers(param)) {
+                  for (const name of Object.keys(
+                    t.getBindingIdentifiers(param),
+                  )) {
                     bodyScope.bindings[name] = {
                       type: BindingType.param,
                       name,
@@ -605,45 +607,6 @@ function resolveWritableVar(scope: Scope, name: string) {
   } while ((curScope = curScope.parent));
 }
 
-function* getIdentifiers(
-  lVal: t.LVal | t.VoidPattern,
-): Generator<string, void> {
-  for (const id of getIdentifierNodes(lVal)) {
-    yield id.name;
-  }
-}
-
-function* getIdentifierNodes(lVal: t.Node): Generator<t.Identifier, void> {
-  switch (lVal.type) {
-    case "Identifier":
-      yield lVal;
-      break;
-    case "ObjectPattern":
-      for (const prop of lVal.properties) {
-        if (prop.type === "RestElement") {
-          yield* getIdentifierNodes(prop.argument);
-        } else {
-          yield* getIdentifierNodes(prop.value);
-        }
-      }
-      break;
-    case "ArrayPattern":
-      for (const element of lVal.elements) {
-        if (element) {
-          if (element.type === "RestElement") {
-            yield* getIdentifierNodes(element.argument);
-          } else {
-            yield* getIdentifierNodes(element);
-          }
-        }
-      }
-      break;
-    case "AssignmentPattern":
-      yield* getIdentifierNodes(lVal.left);
-      break;
-  }
-}
-
 function* getVarIdentifiers(
   parsed: Parsed,
   lVal: t.LVal | t.VoidPattern,
@@ -753,7 +716,7 @@ function trackReferences(
     case "ForInStatement":
     case "ForOfStatement":
       if (track.write && node.left.type !== "VariableDeclaration") {
-        for (const id of getIdentifierNodes(node.left)) {
+        for (const id of Object.values(t.getBindingIdentifiers(node.left))) {
           parentBlockRefs.push(write(id));
         }
       }
@@ -848,7 +811,7 @@ function trackReferences(
       break;
     case "AssignmentExpression":
       if (track.write) {
-        for (const id of getIdentifierNodes(node.left)) {
+        for (const id of Object.values(t.getBindingIdentifiers(node.left))) {
           parentBlockRefs.push(write(id));
         }
       }
@@ -927,7 +890,7 @@ function trackShadows(
   track: Track,
   shadows: Set<string>,
 ) {
-  for (const name of getIdentifiers(node)) {
+  for (const name of Object.keys(t.getBindingIdentifiers(node))) {
     if (track.has(name)) {
       shadows.add(name);
     }
