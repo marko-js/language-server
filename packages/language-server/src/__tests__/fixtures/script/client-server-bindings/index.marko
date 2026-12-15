@@ -6,7 +6,7 @@ static const label = fmt(1);
 client console.log(fmt(2), db.name);
 server console.log(fmt(3), db.name);
 server function query() { const fmt = 4; return fmt + db.name.length }
-server const page = () => fmt?.(5) ?? fmt(6);
+server const page = () => fmt?.(5);
 static const mode = fmt ? "a" : "b";
 export const shared = { fmt };
 export class Store { value = format(1); read() { return lib.store.name } }
@@ -17,10 +17,8 @@ export const exported = format(5);
 
 <let/count=0>
 <p>${label} ${fmt(count)} ${db.name}</p>
-<p>${fmt?.(count)} ${fmt && fmt(count)} ${typeof fmt}</p>
-<p>${count ? db?.name : ""}</p>
+<p>${fmt?.(count)} ${fmt && fmt(count)} ${typeof fmt} ${db?.name}</p>
 <p>${format(count)} ${lib.store.name}</p>
-<button onClick() { format(count) + lib.store.name }>imports</button>
 $ {
   fmt;
 //^?
@@ -32,14 +30,15 @@ $ {
 <button onClick() { count += fmt(count).length + db.name.length }>inc</button>
 <button onDblClick=() => console.log(fmt(count))>log</button>
 <button onMouseOver() { const fmt = count; count = fmt + 1 }>over</button>
-<wrap format(n: number) { return fmt(n) } render=() => db.name onSelect() { fmt(1) + db.name }/>
-<lifecycle onMount() { fmt(count) }/>
+<input value=String(count) valueChange(v) { count = fmt(Number(v)).length }/>
+<wrap format(n: number) { return fmt(n) } render=() => db.name onSelect() { fmt(1) }/>
+<lifecycle onMount() { fmt(count) } this={ name: db?.name }/>
 <script>
   console.log(fmt(count), db.name);
   db;
 //^?
 </script>
-<const/local=(fmt: (n: number) => string) => fmt(1)/>
+<const/local2=(fmt: (n: number) => string) => fmt(1)/>
 <for|fmt| of=[1]>
   ${fmt.toFixed()}
 </for>

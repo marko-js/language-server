@@ -17,7 +17,7 @@
 > 10 |   db;
      |   ^ const db: {
     name: string;
-}
+} | undefined
   11 | //^?
   12 | }
   13 |

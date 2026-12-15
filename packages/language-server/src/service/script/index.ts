@@ -9,7 +9,7 @@ import {
   Processors,
   Project,
   ScriptLang,
-  stripOptionalView,
+  stripPlatformViews,
 } from "@marko/language-tools";
 import path from "path";
 import * as prettier from "prettier";
@@ -1299,7 +1299,7 @@ function convertDiag(
       code: tsDiag.code,
       tags: convertDiagTags(tsDiag),
       severity: convertDiagSeverity(tsDiag),
-      message: stripOptionalView(
+      message: stripPlatformViews(
         ts.flattenDiagnosticMessageText(tsDiag.messageText, "\n"),
       ),
     };

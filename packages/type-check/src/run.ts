@@ -8,7 +8,7 @@ import {
   type Location,
   Processors,
   Project,
-  stripOptionalView,
+  stripPlatformViews,
 } from "@marko/language-tools";
 import crypto from "crypto";
 import color from "kleur";
@@ -702,7 +702,7 @@ function flattenDiagnosticMessage(
   display: Display,
   newLine: string,
 ) {
-  const str = stripOptionalView(
+  const str = stripPlatformViews(
     ts.flattenDiagnosticMessageText(message, newLine),
   );
   const strWithNewlines = str.replace(/(?:\r?\n)[ \t]+/g, newLine);

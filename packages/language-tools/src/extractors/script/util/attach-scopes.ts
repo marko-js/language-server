@@ -72,6 +72,7 @@ interface PlatformRead {
   start: number;
   name: string;
   shorthand: boolean;
+  view: PlatformView;
 }
 
 export type Reference = Mutation | PlatformRead;
@@ -466,6 +467,21 @@ export interface PlatformBinding {
 
 export type Platform = "client" | "server";
 
+/** How code sees a binding: `defined` on its side, `missing` on the other, `optional` on either. */
+export type PlatformView = "defined" | "missing" | "optional";
+
+/** How code only the platform runs (or either, without one) sees the binding. */
+export function getPlatformView(
+  binding: PlatformBinding,
+  platform: Platform | undefined,
+): PlatformView {
+  return platform
+    ? binding.platform === platform
+      ? "defined"
+      : "missing"
+    : "optional";
+}
+
 /** The bindings of `client` and `server` statements, which the other side leaves `undefined`. */
 export function getPlatformBindings(
   { code, program }: Parsed,
@@ -518,15 +534,20 @@ function trackPlatformReads(
     }
     if (!statements) continue;
 
-    const names = new Set(
-      bindings
-        .filter((binding) => binding.platform !== platform)
-        .map(({ name }) => name),
-    );
+    const views = new Map<string, PlatformView>();
+    for (const binding of bindings) {
+      const view = getPlatformView(binding, platform);
+      if (view !== "defined") views.set(binding.name, view);
+    }
     trackAll(statements, {
-      has: (name) => names.has(name),
+      has: (name) => views.has(name),
       read(id, shorthand) {
-        references.push({ start: id.start!, name: id.name, shorthand });
+        references.push({
+          start: id.start!,
+          name: id.name,
+          shorthand,
+          view: views.get(id.name)!,
+        });
       },
     });
   }

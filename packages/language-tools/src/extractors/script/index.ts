@@ -24,11 +24,13 @@ import {
   getHoistSources,
   getMutatedVars,
   getPlatformBindings,
+  getPlatformView,
   getProgramBindings,
   hasHoists,
   isMutatedVar,
   type Platform,
   type PlatformBinding,
+  type PlatformView,
   type Reference,
 } from "./util/attach-scopes";
 import { getComponentFilename } from "./util/get-component-filename";
@@ -60,8 +62,9 @@ const REG_OBJECT_PROPERTY = /^[_$a-z][_$a-z0-9]*$/i;
 const REG_COMMENT_PRAGMA = /\/\/(?:\s*@ts-|\/\s*<)/y;
 const REG_TAG_NAME_IDENTIFIER = /^[A-Z][a-zA-Z0-9_$]+$/;
 const REG_NODE_MODULES = /[\\/]node_modules[\\/]/;
+// Marko's `isEventHandler`, which makes a native tag's attribute a browser listener.
 const REG_EVENT_HANDLER = /^on[A-Z-]/;
-const REG_OPTIONAL_VIEW = /__marko_internal_optional\./g;
+const REG_PLATFORM_VIEW = /__marko_internal_(?:optional|missing)\./g;
 const IF_TAG_ALTERNATES = new WeakMap<IfTag, IfTagAlternates>();
 const TAG_ID = new WeakMap<Node.Tag, number>();
 const RENDER_VAR = new WeakMap<Node.Tag, string>();
@@ -145,12 +148,10 @@ export function extractScript(opts: ExtractScriptOptions) {
   return new ScriptExtractor(opts).end();
 }
 
-/** A diagnostic's message without the view module code reads `client` and `server` bindings through. */
-export function stripOptionalView(message: string) {
-  return message.replace(REG_OPTIONAL_VIEW, "");
+/** A diagnostic's message without the views module code reads `client` and `server` bindings through. */
+export function stripPlatformViews(message: string) {
+  return message.replace(REG_PLATFORM_VIEW, "");
 }
-
-type PlatformView = "optional" | "defined";
 
 /** A discovered template's module, and the renderers derived from it. */
 interface Module {
@@ -229,8 +230,9 @@ class ScriptExtractor {
     const inputType = this.#getInputType(program);
     let componentClassBody: Range | undefined;
 
-    this.#writePlatformView("optional");
     this.#writePlatformView("defined");
+    this.#writePlatformView("missing");
+    this.#writePlatformView("optional");
 
     for (const node of program.static) {
       switch (node.type) {
@@ -485,7 +487,7 @@ class ScriptExtractor {
 
     // A tag var of the same name already declares it here.
     this.#writeShadows(
-      "server",
+      undefined,
       this.#platformBindings.filter(
         (binding) => !bindings?.all.some(({ name }) => name === binding.name),
       ),
@@ -1130,11 +1132,7 @@ constructor(_) {}
     );
   }
 
-  /**
-   * The `client` and `server` bindings, `optional` as a side they are not on
-   * sees them and `defined` as theirs does, which the template's shadows and
-   * the reads in module code go through.
-   */
+  /** The `client` and `server` bindings as the view has them, which shadows and reads in module code go through. */
   #writePlatformView(view: PlatformView) {
     if (!this.#platformBindings.length) return;
     this.#extractor.write(`const ${varLocal(view)} = `);
@@ -1144,7 +1142,7 @@ constructor(_) {}
         this.#extractor
           .copy([binding.range])
           .write(
-            `: typeof ${binding.name}${view === "optional" ? " | undefined" : ""};\n`,
+            `: ${view === "missing" ? "undefined" : `typeof ${binding.name}`}${view === "optional" ? " | undefined" : ""};\n`,
           );
       }
       this.#extractor.write("}");
@@ -1322,7 +1320,7 @@ constructor(_) {}
             }
 
             if (value) {
-              const clientOnly = REG_EVENT_HANDLER.test(this.#read(attr.name));
+              const platform = this.#getAttrPlatform(tag, attr);
               switch (value.type) {
                 case NodeType.AttrMethod:
                   if (value.async) this.#extractor.write("async ");
@@ -1333,7 +1331,7 @@ constructor(_) {}
                     .write('"')
                     .copy(value.typeParams);
                   this.#copyWithReferencesReplaced(value.params);
-                  this.#copyShadowed(value.body, clientOnly);
+                  this.#copyShadowed(value.body, platform);
                   break;
                 case NodeType.AttrValue: {
                   const boundRange = value.bound && getBoundAttrRange(value);
@@ -1437,7 +1435,7 @@ constructor(_) {}
                     // Unwrapped, so that TypeScript recovers from a value that
                     // does not parse (eg `#2`) within the property. The line
                     // break ends a trailing line comment.
-                    this.#copyShadowed(value.value, clientOnly, true);
+                    this.#copyShadowed(value.value, platform, true);
                     this.#extractor.write("\n");
                   }
 
@@ -1810,7 +1808,7 @@ constructor(_) {}
       );
       this.#copyShadowed(
         { start: tag.body[0].start, end: tag.body[tag.body.length - 1].end },
-        true,
+        "client",
       );
       // On its own line: the script can end in a line comment.
       this.#extractor.write(`\n}${SEP_COMMA_NEW_LINE}`);
@@ -1966,29 +1964,52 @@ constructor(_) {}
   }
 
   /**
-   * Copies the range, where only the browser runs it with the bindings as it
+   * The side that alone runs a tag's attribute, as the compiler decides it:
+   * each of `<script>` and `<lifecycle>`, and a native tag's event handlers.
+   */
+  #getAttrPlatform(
+    tag: Node.ParentTag,
+    attr: Node.AttrNamed,
+  ): Platform | undefined {
+    if (tag.type !== NodeType.Tag || !tag.nameText) return;
+    if (tag.nameText === "script" || tag.nameText === "lifecycle") {
+      return "client";
+    }
+    if (REG_EVENT_HANDLER.test(this.#read(attr.name))) {
+      const def = this.#lookup.getTag(tag.nameText);
+      if (def?.html && !resolveTagImport(this.#filename, def)) return "client";
+    }
+  }
+
+  /**
+   * Copies the range, which only the platform runs, with the bindings as it
    * sees them: a body in a block, else an expression in a function.
    */
-  #copyShadowed(range: Range, clientOnly: boolean, expression = false) {
-    if (!clientOnly || !this.#platformBindings.length) {
+  #copyShadowed(
+    range: Range,
+    platform: Platform | undefined,
+    expression = false,
+  ) {
+    if (!platform || !this.#platformBindings.length) {
       return this.#copyWithReferencesReplaced(range);
     }
     this.#extractor.write(expression ? "(() => {\n" : "{\n");
-    this.#writeShadows("client", this.#platformBindings);
+    this.#writeShadows(platform, this.#platformBindings);
     this.#extractor.write(expression ? "return (\n" : "{\n");
     this.#copyWithReferencesReplaced(range);
     this.#extractor.write(expression ? "\n);\n})()" : "\n}}");
   }
 
-  /** Declares the bindings again as code only the platform runs sees them. */
-  #writeShadows(platform: Platform, bindings: PlatformBinding[]) {
+  /** Declares the bindings again as code only the platform runs (or either, without one) sees them. */
+  #writeShadows(platform: Platform | undefined, bindings: PlatformBinding[]) {
     if (!bindings.length) return;
     for (const binding of bindings) {
-      const view = binding.platform === platform ? "defined" : "optional";
       this.#extractor
         .write("const ")
         .copy([binding.range])
-        .write(` = ${varLocal(view)}.${binding.name};\n`);
+        .write(
+          ` = ${varLocal(getPlatformView(binding, platform))}.${binding.name};\n`,
+        );
     }
     this.#extractor.write(
       `${varShared("noop")}({ ${bindings.map(({ name }) => name).join(SEP_COMMA_SPACE)} });\n`,
@@ -2040,7 +2061,7 @@ constructor(_) {}
         .write(
           "binding" in reference
             ? `${varLocal(`change__${reference.binding.name}`)}.`
-            : `${reference.shorthand ? `${reference.name}: ` : ""}${varLocal("optional")}.`,
+            : `${reference.shorthand ? `${reference.name}: ` : ""}${varLocal(reference.view)}.`,
         );
 
       curOffset = reference.start;
