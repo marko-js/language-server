@@ -9,6 +9,7 @@ import {
   Processors,
   Project,
   ScriptLang,
+  stripOptionalView,
 } from "@marko/language-tools";
 import path from "path";
 import * as prettier from "prettier";
@@ -330,6 +331,7 @@ const ScriptService: Partial<Plugin> = {
       boundary.textSpan,
     );
     let result: DefinitionLink[] | DefinitionLink | undefined;
+    const seen = new Set<string>();
 
     for (const def of boundary.definitions) {
       const targetUri = filenameToURI(def.fileName);
@@ -391,6 +393,9 @@ const ScriptService: Partial<Plugin> = {
       }
 
       for (const link of links) {
+        const key = `${link.targetUri}:${rangeKey(link.targetSelectionRange)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         if (result) {
           if (Array.isArray(result)) {
             result.push(link);
@@ -411,8 +416,12 @@ const ScriptService: Partial<Plugin> = {
 
     const project = getTSProject(fileName);
     const extracted = processScript(doc, project);
-    const sourceOffset = doc.offsetAt(params.position);
-    const generatedOffsets = extracted.generatedOffsetsAt(sourceOffset);
+    const generatedOffsets = getSymbolOffsets(
+      project,
+      fileName,
+      extracted,
+      doc.offsetAt(params.position),
+    );
     if (!generatedOffsets.length) return;
 
     const includeDeclaration = params.context?.includeDeclaration ?? true;
@@ -444,8 +453,12 @@ const ScriptService: Partial<Plugin> = {
 
     const project = getTSProject(fileName);
     const extracted = processScript(doc, project);
-    const sourceOffset = doc.offsetAt(params.position);
-    const generatedOffsets = extracted.generatedOffsetsAt(sourceOffset);
+    const generatedOffsets = getSymbolOffsets(
+      project,
+      fileName,
+      extracted,
+      doc.offsetAt(params.position),
+    );
     if (!generatedOffsets.length) return;
 
     const result: DocumentHighlight[] = [];
@@ -577,8 +590,12 @@ const ScriptService: Partial<Plugin> = {
 
     const project = getTSProject(fileName);
     const extracted = processScript(doc, project);
-    const sourceOffset = doc.offsetAt(params.position);
-    const generatedOffsets = extracted.generatedOffsetsAt(sourceOffset);
+    const generatedOffsets = getSymbolOffsets(
+      project,
+      fileName,
+      extracted,
+      doc.offsetAt(params.position),
+    );
     if (!generatedOffsets.length) return;
 
     const changes: { [uri: string]: TextEdit[] } = {};
@@ -815,6 +832,42 @@ function getOffsetAfterComments(node: Node.AnyNode) {
   }
 
   return Math.max(0, node.start - 1);
+}
+
+/**
+ * The generated offsets of a source position, with those of the definitions in
+ * the same template of the symbols there: a binding the extractor shadows (eg
+ * a `client` statement's) is another symbol to TypeScript where it is
+ * shadowed.
+ */
+function getSymbolOffsets(
+  project: TSProject,
+  fileName: string,
+  extracted: Extracted,
+  sourceOffset: number,
+) {
+  const offsets = new Set(extracted.generatedOffsetsAt(sourceOffset));
+  for (const offset of [...offsets]) {
+    for (const { definition } of project.service.findReferences(
+      fileName,
+      offset,
+    ) || []) {
+      const sourceRange =
+        definition.fileName === fileName &&
+        extracted.sourceRangeAt(
+          definition.textSpan.start,
+          definition.textSpan.start + definition.textSpan.length,
+        );
+      if (sourceRange) {
+        for (const defOffset of extracted.generatedOffsetsAt(
+          sourceRange.start,
+        )) {
+          offsets.add(defOffset);
+        }
+      }
+    }
+  }
+  return [...offsets];
 }
 
 function sourceLocationAtTextSpan(
@@ -1246,7 +1299,9 @@ function convertDiag(
       code: tsDiag.code,
       tags: convertDiagTags(tsDiag),
       severity: convertDiagSeverity(tsDiag),
-      message: ts.flattenDiagnosticMessageText(tsDiag.messageText, "\n"),
+      message: stripOptionalView(
+        ts.flattenDiagnosticMessageText(tsDiag.messageText, "\n"),
+      ),
     };
   }
 }

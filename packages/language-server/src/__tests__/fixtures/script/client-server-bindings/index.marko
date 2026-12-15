@@ -1,0 +1,45 @@
+client const fmt = (n: number) => `#${n}`;
+server const db = { name: "db" };
+client import { format } from "./lib";
+server import * as lib from "./lib";
+static const label = fmt(1);
+client console.log(fmt(2), db.name);
+server console.log(fmt(3), db.name);
+server function query() { const fmt = 4; return fmt + db.name.length }
+server const page = () => fmt?.(5) ?? fmt(6);
+static const mode = fmt ? "a" : "b";
+export const shared = { fmt };
+export class Store { value = format(1); read() { return lib.store.name } }
+static type Formatter = typeof fmt;
+export interface Options { fmt: Formatter; mode: typeof mode }
+client const local = format(3) + fmt(4);
+export const exported = format(5);
+
+<let/count=0>
+<p>${label} ${fmt(count)} ${db.name}</p>
+<p>${fmt?.(count)} ${fmt && fmt(count)} ${typeof fmt}</p>
+<p>${count ? db?.name : ""}</p>
+<p>${format(count)} ${lib.store.name}</p>
+<button onClick() { format(count) + lib.store.name }>imports</button>
+$ {
+  fmt;
+//^?
+}
+<if=fmt>
+  ${fmt(count)}
+</if>
+<p data-x=fmt(count) ...{ fmt }/>
+<button onClick() { count += fmt(count).length + db.name.length }>inc</button>
+<button onDblClick=() => console.log(fmt(count))>log</button>
+<button onMouseOver() { const fmt = count; count = fmt + 1 }>over</button>
+<wrap format(n: number) { return fmt(n) } render=() => db.name onSelect() { fmt(1) + db.name }/>
+<lifecycle onMount() { fmt(count) }/>
+<script>
+  console.log(fmt(count), db.name);
+  db;
+//^?
+</script>
+<const/local=(fmt: (n: number) => string) => fmt(1)/>
+<for|fmt| of=[1]>
+  ${fmt.toFixed()}
+</for>

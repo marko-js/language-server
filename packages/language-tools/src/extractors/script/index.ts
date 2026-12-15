@@ -23,10 +23,13 @@ import {
   getBoundAttrRange,
   getHoistSources,
   getMutatedVars,
+  getPlatformBindings,
   getProgramBindings,
   hasHoists,
   isMutatedVar,
-  type Mutation,
+  type Platform,
+  type PlatformBinding,
+  type Reference,
 } from "./util/attach-scopes";
 import { getComponentFilename } from "./util/get-component-filename";
 import { getComponentName } from "./util/get-component-name";
@@ -57,6 +60,8 @@ const REG_OBJECT_PROPERTY = /^[_$a-z][_$a-z0-9]*$/i;
 const REG_COMMENT_PRAGMA = /\/\/(?:\s*@ts-|\/\s*<)/y;
 const REG_TAG_NAME_IDENTIFIER = /^[A-Z][a-zA-Z0-9_$]+$/;
 const REG_NODE_MODULES = /[\\/]node_modules[\\/]/;
+const REG_EVENT_HANDLER = /^on[A-Z-]/;
+const REG_OPTIONAL_VIEW = /__marko_internal_optional\./g;
 const IF_TAG_ALTERNATES = new WeakMap<IfTag, IfTagAlternates>();
 const TAG_ID = new WeakMap<Node.Tag, number>();
 const RENDER_VAR = new WeakMap<Node.Tag, string>();
@@ -140,6 +145,13 @@ export function extractScript(opts: ExtractScriptOptions) {
   return new ScriptExtractor(opts).end();
 }
 
+/** A diagnostic's message without the view module code reads `client` and `server` bindings through. */
+export function stripOptionalView(message: string) {
+  return message.replace(REG_OPTIONAL_VIEW, "");
+}
+
+type PlatformView = "optional" | "defined";
+
 /** A discovered template's module, and the renderers derived from it. */
 interface Module {
   name: string;
@@ -163,7 +175,8 @@ class ScriptExtractor {
   #read: Parsed["read"];
   #lookup: TaglibLookup;
   #scriptLang: ScriptLang;
-  #mutations: Repeatable<Mutation>;
+  #references: Reference[];
+  #platformBindings: PlatformBinding[];
   /** Whether the template declares its `Input` itself. */
   #declaresInput = false;
   #tagId = 1;
@@ -193,7 +206,12 @@ class ScriptExtractor {
     this.#extractor = new Extractor(parsed);
     this.#ast = new ScriptParser(parsed);
     this.#read = parsed.read.bind(parsed);
-    this.#mutations = crawlProgramScope(this.#parsed, this.#ast);
+    this.#platformBindings = getPlatformBindings(this.#parsed, this.#ast);
+    this.#references = crawlProgramScope(
+      this.#parsed,
+      this.#ast,
+      this.#platformBindings,
+    );
     this.#writeProgram(parsed.program);
   }
 
@@ -211,6 +229,9 @@ class ScriptExtractor {
     const inputType = this.#getInputType(program);
     let componentClassBody: Range | undefined;
 
+    this.#writePlatformView("optional");
+    this.#writePlatformView("defined");
+
     for (const node of program.static) {
       switch (node.type) {
         case NodeType.Class:
@@ -222,7 +243,8 @@ class ScriptExtractor {
           break;
         case NodeType.Export: {
           this.#writeComments(node);
-          this.#extractor.copy(node).write("\n");
+          this.#copyWithReferencesReplaced(node);
+          this.#extractor.write("\n");
           break;
         }
         case NodeType.Import: {
@@ -267,7 +289,8 @@ class ScriptExtractor {
             end--;
           }
 
-          this.#extractor.copy({ start, end }).write("\n");
+          this.#copyWithReferencesReplaced({ start, end });
+          this.#extractor.write("\n");
           break;
         }
       }
@@ -459,6 +482,14 @@ class ScriptExtractor {
 
     const body = this.#processBody(program); // TODO: handle top level attribute tags.
     const bindings = getProgramBindings(program);
+
+    // A tag var of the same name already declares it here.
+    this.#writeShadows(
+      "server",
+      this.#platformBindings.filter(
+        (binding) => !bindings?.all.some(({ name }) => name === binding.name),
+      ),
+    );
 
     if (bindings) {
       for (const binding of bindings.all) {
@@ -751,7 +782,7 @@ constructor(_) {}
               this.#writeComments(child);
 
               if (child.params) {
-                this.#copyWithMutationsReplaced(child.params.value);
+                this.#copyWithReferencesReplaced(child.params.value);
               }
 
               this.#extractor.write("\n) => {\n");
@@ -985,7 +1016,7 @@ constructor(_) {}
             .copy(tag.var.value)
             .write(` = ${varShared("el")}(${JSON.stringify(def.name)});\n`);
         } else {
-          this.#copyWithMutationsReplaced(tag.var.value);
+          this.#copyWithReferencesReplaced(tag.var.value);
           this.#extractor.write(
             ` = ${varShared("returned")}(() => ${renderVar});\n`,
           );
@@ -1094,12 +1125,40 @@ constructor(_) {}
   /** Types a `<style/foo>` CSS module var as an object of its class/id names. */
   #writeStyleModuleVar(tag: Node.Tag) {
     const selectors = this.#getStyleModuleSelectors(tag);
+    this.#writeCastedType(() =>
+      writeStyleModuleType(this.#extractor, selectors),
+    );
+  }
+
+  /**
+   * The `client` and `server` bindings, `optional` as a side they are not on
+   * sees them and `defined` as theirs does, which the template's shadows and
+   * the reads in module code go through.
+   */
+  #writePlatformView(view: PlatformView) {
+    if (!this.#platformBindings.length) return;
+    this.#extractor.write(`const ${varLocal(view)} = `);
+    this.#writeCastedType(() => {
+      this.#extractor.write("{\n");
+      for (const binding of this.#platformBindings) {
+        this.#extractor
+          .copy([binding.range])
+          .write(
+            `: typeof ${binding.name}${view === "optional" ? " | undefined" : ""};\n`,
+          );
+      }
+      this.#extractor.write("}");
+    });
+    this.#extractor.write(";\n");
+  }
+
+  #writeCastedType(writeType: () => void) {
     if (this.#scriptLang === ScriptLang.ts) {
       this.#extractor.write(`${varShared("any")} as `);
-      writeStyleModuleType(this.#extractor, selectors);
+      writeType();
     } else {
       this.#extractor.write("/** @type {");
-      writeStyleModuleType(this.#extractor, selectors);
+      writeType();
       this.#extractor.write(`} */(${varShared("any")})`);
     }
   }
@@ -1219,7 +1278,7 @@ constructor(_) {}
 
       if (mergedClassAttr) {
         this.#extractor.write(", (\n");
-        this.#copyWithMutationsReplaced(mergedClassAttr.value.value);
+        this.#copyWithReferencesReplaced(mergedClassAttr.value.value);
         this.#extractor.write("\n))");
       }
 
@@ -1243,7 +1302,7 @@ constructor(_) {}
         switch (attr.type) {
           case NodeType.AttrSpread:
             this.#extractor.write(`...(\n`);
-            this.#copyWithMutationsReplaced(attr.value);
+            this.#copyWithReferencesReplaced(attr.value);
             this.#extractor.write(`\n)`);
             break;
           case NodeType.AttrNamed: {
@@ -1263,6 +1322,7 @@ constructor(_) {}
             }
 
             if (value) {
+              const clientOnly = REG_EVENT_HANDLER.test(this.#read(attr.name));
               switch (value.type) {
                 case NodeType.AttrMethod:
                   if (value.async) this.#extractor.write("async ");
@@ -1272,8 +1332,8 @@ constructor(_) {}
                     .copy(name)
                     .write('"')
                     .copy(value.typeParams);
-                  this.#copyWithMutationsReplaced(value.params);
-                  this.#copyWithMutationsReplaced(value.body);
+                  this.#copyWithReferencesReplaced(value.params);
+                  this.#copyShadowed(value.body, clientOnly);
                   break;
                 case NodeType.AttrValue: {
                   const boundRange = value.bound && getBoundAttrRange(value);
@@ -1377,7 +1437,7 @@ constructor(_) {}
                     // Unwrapped, so that TypeScript recovers from a value that
                     // does not parse (eg `#2`) within the property. The line
                     // break ends a trailing line comment.
-                    this.#copyWithMutationsReplaced(value.value);
+                    this.#copyShadowed(value.value, clientOnly, true);
                     this.#extractor.write("\n");
                   }
 
@@ -1748,10 +1808,10 @@ constructor(_) {}
       this.#extractor.write(
         `async ${this.#api === RuntimeAPI.tags ? "value" : `[${varShared("never")}]`}(){`,
       );
-      this.#copyWithMutationsReplaced({
-        start: tag.body[0].start,
-        end: tag.body[tag.body.length - 1].end,
-      });
+      this.#copyShadowed(
+        { start: tag.body[0].start, end: tag.body[tag.body.length - 1].end },
+        true,
+      );
       // On its own line: the script can end in a line comment.
       this.#extractor.write(`\n}${SEP_COMMA_NEW_LINE}`);
     } else if (body) {
@@ -1808,7 +1868,7 @@ constructor(_) {}
         this.#extractor.write("(");
         this.#writeComments(tag);
         this.#extractor.copy(tag.typeParams).write("(\n");
-        this.#copyWithMutationsReplaced(tag.params.value);
+        this.#copyWithReferencesReplaced(tag.params.value);
         this.#extractor.write("\n) => {\n");
       } else if (!body?.hasCode) {
         // Nothing to run (no content, or text alone): the body alone.
@@ -1905,17 +1965,47 @@ constructor(_) {}
       : undefined;
   }
 
+  /**
+   * Copies the range, where only the browser runs it with the bindings as it
+   * sees them: a body in a block, else an expression in a function.
+   */
+  #copyShadowed(range: Range, clientOnly: boolean, expression = false) {
+    if (!clientOnly || !this.#platformBindings.length) {
+      return this.#copyWithReferencesReplaced(range);
+    }
+    this.#extractor.write(expression ? "(() => {\n" : "{\n");
+    this.#writeShadows("client", this.#platformBindings);
+    this.#extractor.write(expression ? "return (\n" : "{\n");
+    this.#copyWithReferencesReplaced(range);
+    this.#extractor.write(expression ? "\n);\n})()" : "\n}}");
+  }
+
+  /** Declares the bindings again as code only the platform runs sees them. */
+  #writeShadows(platform: Platform, bindings: PlatformBinding[]) {
+    if (!bindings.length) return;
+    for (const binding of bindings) {
+      const view = binding.platform === platform ? "defined" : "optional";
+      this.#extractor
+        .write("const ")
+        .copy([binding.range])
+        .write(` = ${varLocal(view)}.${binding.name};\n`);
+    }
+    this.#extractor.write(
+      `${varShared("noop")}({ ${bindings.map(({ name }) => name).join(SEP_COMMA_SPACE)} });\n`,
+    );
+  }
+
   #getCastedType(type: string) {
     return this.#scriptLang === ScriptLang.ts
       ? `${varShared("any")} as ${type}`
       : `/** @type {${type}} */(${varShared("any")})`;
   }
 
-  #copyWithMutationsReplaced(range: Range) {
-    const mutations = this.#mutations;
-    if (!mutations) return this.#extractor.copy(range);
+  #copyWithReferencesReplaced(range: Range) {
+    const references = this.#references;
+    const len = references.length;
+    if (!len) return this.#extractor.copy(range);
 
-    const len = mutations.length;
     let curOffset = range.start;
     let minIndex = 0;
 
@@ -1927,16 +2017,16 @@ constructor(_) {}
       while (minIndex < maxIndex) {
         const midIndex = (minIndex + maxIndex) >>> 1;
 
-        if (mutations[midIndex].start >= curOffset) {
+        if (references[midIndex].start >= curOffset) {
           maxIndex = midIndex;
         } else {
           minIndex = midIndex + 1;
         }
       }
 
-      const mutation = maxIndex !== len && mutations[maxIndex];
-      if (!mutation || mutation.start >= range.end) {
-        // We didn't find any more mutations.
+      const reference = maxIndex !== len && references[maxIndex];
+      if (!reference || reference.start >= range.end) {
+        // We didn't find any more references.
         this.#extractor.copy({
           start: curOffset,
           end: range.end,
@@ -1944,12 +2034,16 @@ constructor(_) {}
         return;
       }
 
-      // Copy the content before the mutation.
-      this.#extractor.copy({ start: curOffset, end: mutation.start });
-      // splice in mutation prefix.
-      this.#extractor.write(`${varLocal(`change__${mutation.binding.name}`)}.`);
+      // Copy the content before the reference, and splice in its prefix.
+      this.#extractor
+        .copy({ start: curOffset, end: reference.start })
+        .write(
+          "binding" in reference
+            ? `${varLocal(`change__${reference.binding.name}`)}.`
+            : `${reference.shorthand ? `${reference.name}: ` : ""}${varLocal("optional")}.`,
+        );
 
-      curOffset = mutation.start;
+      curOffset = reference.start;
       minIndex = maxIndex + 1;
       // eslint-disable-next-line no-constant-condition
     } while (true);

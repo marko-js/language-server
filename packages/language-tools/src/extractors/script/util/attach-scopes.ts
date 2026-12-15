@@ -62,9 +62,31 @@ export enum BindingType {
   hoisted,
 }
 
-export interface Mutation {
+interface Mutation {
   start: number;
   binding: VarBinding;
+}
+
+/** A read of a `client` or `server` binding by code the other side may run. */
+interface PlatformRead {
+  start: number;
+  name: string;
+  shorthand: boolean;
+}
+
+export type Reference = Mutation | PlatformRead;
+
+/** The names a walk resolves, and what it does with each read or write of one. */
+interface Track {
+  has(name: string): boolean;
+  read?(id: t.Identifier, shorthand: boolean): void;
+  write?(id: t.Identifier): void;
+}
+
+interface Ref {
+  id: t.Identifier;
+  read: boolean;
+  shorthand: boolean;
 }
 
 type Bindings = { [name: string]: Binding };
@@ -75,6 +97,13 @@ const VISITOR_KEYS = (t as any).VISITOR_KEYS as Record<string, string[]>;
  * when recovering from an error (eg a `TSTypeCastExpression`).
  */
 const getVisitorKeys = (node: t.Node) => VISITOR_KEYS[node.type] || [];
+const TS_EXPRESSIONS = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "TSInstantiationExpression",
+]);
 const ATTR_UNNAMED = "value";
 const Scopes = new WeakMap<NonNullable<Node.ParentNode["body"]>, Scope>();
 const BoundAttrValueRange = new WeakMap<
@@ -93,9 +122,13 @@ const BoundAttrValueRange = new WeakMap<
 /**
  * Traverses the Marko tree and analyzes the bindings.
  */
-export function crawlProgramScope(parsed: Parsed, ast: ScriptParser) {
+export function crawlProgramScope(
+  parsed: Parsed,
+  ast: ScriptParser,
+  platformBindings: PlatformBinding[],
+) {
   const { program } = parsed;
-  const mutations: Mutation[] = [];
+  const references: Reference[] = [];
   const potentialHoists: VarBinding[] = [];
   const potentialMutations = new Map<Scope, Repeated<t.Node>>();
   const analyzeMutations = hasTagVars(program.body);
@@ -157,18 +190,20 @@ export function crawlProgramScope(parsed: Parsed, ast: ScriptParser) {
   }
 
   for (const [scope, nodes] of potentialMutations) {
-    const shadows = new Set<string>();
-    const blockMutations: t.Identifier[] = [];
-    for (const node of nodes) {
-      trackMutations(node, scope, mutations, shadows, blockMutations);
-    }
-
-    flushMutations(scope, mutations, shadows, blockMutations);
+    trackAll(nodes, {
+      has: (name) => !!resolveWritableVar(scope, name),
+      write(id) {
+        const binding = resolveWritableVar(scope, id.name);
+        if (binding) {
+          markMutated(binding);
+          references.push({ start: id.start!, binding });
+        }
+      },
+    });
   }
 
-  if (mutations.length) {
-    return mutations.sort(byStart) as Repeated<Mutation>;
-  }
+  trackPlatformReads(parsed, ast, platformBindings, references);
+  return references.sort(byStart);
 
   function visit(body: Node.ChildNode[], parentScope: Scope) {
     for (const child of body) {
@@ -421,6 +456,86 @@ export function getProgramBindings(node: Node.Program) {
   }
 }
 
+export interface PlatformBinding {
+  name: string;
+  platform: Platform;
+  range: Range;
+}
+
+export type Platform = "client" | "server";
+
+/** The bindings of `client` and `server` statements, which the other side leaves `undefined`. */
+export function getPlatformBindings(
+  { code, program }: Parsed,
+  ast: ScriptParser,
+) {
+  const bindings: PlatformBinding[] = [];
+
+  for (const node of program.static) {
+    if (node.type !== NodeType.Static) continue;
+    const platform = getPlatform(code, node);
+    if (!platform) continue;
+    let statements = ast.static(node);
+    if (statements?.length === 1 && statements[0].type === "BlockStatement") {
+      statements = statements[0].body;
+    }
+
+    for (const statement of statements || []) {
+      for (const id of Object.values(t.getOuterBindingIdentifiers(statement))) {
+        bindings.push({
+          name: id.name,
+          platform,
+          range: { start: id.start!, end: id.end! },
+        });
+      }
+    }
+  }
+
+  return bindings;
+}
+
+/**
+ * The reads of `client` and `server` bindings in module code a side they are
+ * not on runs: `static` and `export` statements, and the other side's.
+ */
+function trackPlatformReads(
+  { code, program }: Parsed,
+  ast: ScriptParser,
+  bindings: PlatformBinding[],
+  references: Reference[],
+) {
+  for (const node of program.static) {
+    let statements: t.Statement[] | undefined;
+    let platform: Platform | undefined;
+    if (node.type === NodeType.Static) {
+      statements = ast.static(node);
+      platform = getPlatform(code, node);
+    } else if (node.type === NodeType.Export) {
+      const statement = ast.export(node);
+      statements = statement && [statement];
+    }
+    if (!statements) continue;
+
+    const names = new Set(
+      bindings
+        .filter((binding) => binding.platform !== platform)
+        .map(({ name }) => name),
+    );
+    trackAll(statements, {
+      has: (name) => names.has(name),
+      read(id, shorthand) {
+        references.push({ start: id.start!, name: id.name, shorthand });
+      },
+    });
+  }
+}
+
+function getPlatform(code: string, node: Node.Static) {
+  for (const platform of ["client", "server"] as const) {
+    if (code.startsWith(platform, node.start)) return platform;
+  }
+}
+
 export function getMutatedVars(tag: Node.Tag) {
   return Scopes.get(tag.parent.body!)?.mutatedVars?.get(tag);
 }
@@ -603,46 +718,59 @@ function* getVarIdentifiers(
   }
 }
 
-function trackMutations(
+function trackAll(nodes: t.Node[], track: Track) {
+  const shadows = new Set<string>();
+  const refs: Ref[] = [];
+  for (const node of nodes) {
+    trackReferences(node, undefined, undefined, track, shadows, refs);
+  }
+
+  flushReferences(track, shadows, refs);
+}
+
+function trackReferences(
   node: t.Node | null | void,
-  scope: Scope,
-  mutations: Mutation[],
+  parent: t.Node | undefined,
+  grandparent: t.Node | undefined,
+  track: Track,
   parentBlockShadows: Set<string>,
-  parentBlockMutations: t.Identifier[],
+  parentBlockRefs: Ref[],
 ): void {
-  if (!node) return;
+  if (!node || (node.type.startsWith("TS") && !TS_EXPRESSIONS.has(node.type))) {
+    return;
+  }
 
   let blockShadows = parentBlockShadows;
-  let blockMutations = parentBlockMutations;
+  let blockRefs = parentBlockRefs;
 
   switch (node.type) {
     case "BlockStatement":
-      if (blockMutations === parentBlockMutations) {
+      if (blockRefs === parentBlockRefs) {
         blockShadows = new Set(blockShadows);
-        blockMutations = [];
+        blockRefs = [];
       }
       break;
     case "ForInStatement":
     case "ForOfStatement":
-      if (node.left.type !== "VariableDeclaration") {
+      if (track.write && node.left.type !== "VariableDeclaration") {
         for (const id of getIdentifierNodes(node.left)) {
-          parentBlockMutations.push(id);
+          parentBlockRefs.push(write(id));
         }
       }
 
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
       break;
     case "ForStatement":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
       break;
     case "ArrowFunctionExpression":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       for (const param of node.params) {
-        trackShadows(param, scope, blockShadows);
+        trackShadows(param, track, blockShadows);
       }
 
       break;
@@ -650,81 +778,97 @@ function trackMutations(
     case "ClassMethod":
     case "ClassPrivateMethod":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       for (const param of node.params) {
-        trackShadows(param, scope, blockShadows);
+        trackShadows(param, track, blockShadows);
       }
 
       break;
     case "FunctionExpression":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       if (node.id) {
-        trackShadows(node.id, scope, blockShadows);
+        trackShadows(node.id, track, blockShadows);
       }
 
       for (const param of node.params) {
-        trackShadows(param, scope, blockShadows);
+        trackShadows(param, track, blockShadows);
       }
 
       break;
     case "FunctionDeclaration":
       if (node.id) {
-        trackShadows(node.id, scope, parentBlockShadows);
+        trackShadows(node.id, track, parentBlockShadows);
       }
 
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       for (const param of node.params) {
-        trackShadows(param, scope, blockShadows);
+        trackShadows(param, track, blockShadows);
       }
 
       break;
     case "ClassExpression":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       if (node.id) {
-        trackShadows(node.id, scope, blockShadows);
+        trackShadows(node.id, track, blockShadows);
       }
       break;
     case "ClassDeclaration":
       if (node.id) {
-        trackShadows(node.id, scope, parentBlockShadows);
+        trackShadows(node.id, track, parentBlockShadows);
       }
 
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       break;
     case "CatchClause":
       blockShadows = new Set(blockShadows);
-      blockMutations = [];
+      blockRefs = [];
 
       if (node.param) {
-        trackShadows(node.param, scope, blockShadows);
+        trackShadows(node.param, track, blockShadows);
       }
       break;
     case "VariableDeclaration":
       for (const decl of node.declarations) {
-        trackShadows(decl.id, scope, blockShadows);
+        trackShadows(decl.id, track, blockShadows);
       }
       break;
     case "UpdateExpression":
-      if (node.argument.type === "Identifier") {
-        parentBlockMutations.push(node.argument);
+      if (track.write && node.argument.type === "Identifier") {
+        parentBlockRefs.push(write(node.argument));
       }
       break;
     case "AssignmentExpression":
-      if (node.left.type === "Identifier") {
-        parentBlockMutations.push(node.left);
-      } else {
+      if (track.write) {
         for (const id of getIdentifierNodes(node.left)) {
-          parentBlockMutations.push(id);
+          parentBlockRefs.push(write(id));
         }
+      }
+      break;
+    case "Identifier":
+      if (
+        track.read &&
+        parent &&
+        parent.type !== "ExportSpecifier" &&
+        track.has(node.name) &&
+        t.isReferenced(node, parent, grandparent)
+      ) {
+        parentBlockRefs.push({
+          id: node,
+          read: true,
+          shorthand:
+            parent.type === "ObjectProperty" &&
+            parent.shorthand &&
+            parent.value === node,
+        });
       }
       break;
   }
@@ -734,16 +878,20 @@ function trackMutations(
 
     if (Array.isArray(child)) {
       for (const item of child) {
-        trackMutations(item, scope, mutations, blockShadows, blockMutations);
+        trackReferences(item, node, parent, track, blockShadows, blockRefs);
       }
     } else {
-      trackMutations(child, scope, mutations, blockShadows, blockMutations);
+      trackReferences(child, node, parent, track, blockShadows, blockRefs);
     }
   }
 
-  if (blockMutations !== parentBlockMutations && blockMutations.length) {
-    flushMutations(scope, mutations, blockShadows, blockMutations);
+  if (blockRefs !== parentBlockRefs && blockRefs.length) {
+    flushReferences(track, blockShadows, blockRefs);
   }
+}
+
+function write(id: t.Identifier): Ref {
+  return { id, read: false, shorthand: false };
 }
 
 function markMutated(binding: VarBinding) {
@@ -762,29 +910,25 @@ function markMutated(binding: VarBinding) {
   }
 }
 
-function flushMutations(
-  scope: Scope,
-  mutations: Mutation[],
+function flushReferences(
+  track: Track,
   blockShadows: Set<string>,
-  blockMutations: t.Identifier[],
+  blockRefs: Ref[],
 ) {
-  for (const { name, start } of blockMutations) {
-    if (start == null || blockShadows.has(name)) continue;
-    const binding = resolveWritableVar(scope, name);
-    if (binding) {
-      markMutated(binding);
-      mutations.push({ start, binding });
-    }
+  for (const { id, read, shorthand } of blockRefs) {
+    if (id.start == null || blockShadows.has(id.name)) continue;
+    if (read) track.read!(id, shorthand);
+    else track.write!(id);
   }
 }
 
 function trackShadows(
   node: t.LVal | t.VoidPattern,
-  scope: Scope,
+  track: Track,
   shadows: Set<string>,
 ) {
   for (const name of getIdentifiers(node)) {
-    if (resolveWritableVar(scope, name)) {
+    if (track.has(name)) {
       shadows.add(name);
     }
   }
