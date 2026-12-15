@@ -4,7 +4,7 @@ import { CompletionItem, TextEdit } from "vscode-languageserver";
 import getTagNameCompletion from "../util/get-tag-name-completion";
 import type { CompletionMeta, CompletionResult } from ".";
 
-const staticImportReg = /^\s*(?:static|client|server) import\b/;
+const staticImportReg = /^\s*import\b/;
 // Captures the quote, the shorthand tag name, and whether the closing `>` is
 // already present (eg `"<foo>"`, or a half-typed `"<fo`).
 const importTagReg = /(['"])<((?:[^'"\\>]|\\.)*)(>?)\1/;
@@ -13,9 +13,9 @@ export function Import({
   node,
   file: { parsed, filename, lookup },
 }: CompletionMeta<Node.Import | Node.Static>): CompletionResult {
-  const value = parsed.read(node);
+  const code = node.type === NodeType.Static ? node.value : node;
+  const value = parsed.read(code);
   if (node.type === NodeType.Static && !staticImportReg.test(value)) {
-    // Checks for `static import`, `client import` and `server import`.
     return;
   }
 
@@ -26,7 +26,7 @@ export function Import({
   // Complete just the tag name slot (between `<` and `>`) so it filters and
   // sorts exactly like an open tag name, and append the closing `>` only when
   // the user has not typed it yet so the shorthand stays valid.
-  const nameStart = node.start + match.index + 2; // skip the opening quote and `<`
+  const nameStart = code.start + match.index + 2; // skip the opening quote and `<`
   const range = parsed.locationAt({
     start: nameStart,
     end: nameStart + name.length,
