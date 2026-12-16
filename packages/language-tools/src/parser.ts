@@ -299,6 +299,7 @@ export namespace Node {
   export interface Static extends Range, Commentable {
     type: NodeType.Static;
     parent: ParentNode;
+    value: Range;
   }
 }
 
@@ -514,6 +515,10 @@ class Builder {
               type: NodeType.Static,
               parent: this.#program,
               comments: this.#comments,
+              value: {
+                start: range.end + 1,
+                end: UNFINISHED,
+              },
               start: range.start,
               end: UNFINISHED,
             }),
@@ -785,6 +790,8 @@ class Builder {
     if (this.#staticNode) {
       if (this.#staticNode.type === NodeType.Style) {
         this.#staticNode.value.end = range.end - 1;
+      } else if (this.#staticNode.type === NodeType.Static) {
+        this.#staticNode.value.end = range.end;
       }
 
       this.#staticNode.end = range.end;

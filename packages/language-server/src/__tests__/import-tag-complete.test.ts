@@ -83,4 +83,14 @@ describe("shorthand import tag-name completion", () => {
     const { applied } = await completeImport('import Foo from "<>"', 0);
     assert.equal(applied, 'import Foo from "<TestTagA>"');
   });
+
+  it("completes after a `static`, `client` or `server` keyword", async () => {
+    for (const keyword of ["static", "client", "server"]) {
+      const { applied } = await completeImport(
+        `${keyword} import Foo from "<TestTagA"`,
+        4,
+      );
+      assert.equal(applied, `${keyword} import Foo from "<TestTagA>"`);
+    }
+  });
 });

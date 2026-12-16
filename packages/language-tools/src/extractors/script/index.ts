@@ -259,8 +259,7 @@ class ScriptExtractor {
           break;
         }
         case NodeType.Static: {
-          let start = node.start + "static ".length;
-          let end = node.end;
+          let { start, end } = node.value;
           this.#writeComments(node);
 
           if (this.#testAtIndex(REG_BLOCK, start)) {
