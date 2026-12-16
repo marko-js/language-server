@@ -4,7 +4,7 @@
    6 | <button onClick() { count += fmt(count).length + db.name.length }>inc</button>
    7 | $ {
 >  8 |   fmt;
-     |   ^ const fmt: ((n: number) => string) | undefined
+     |   ^ const fmt: (n: number) => string
    9 | //^?
   10 |   db;
   11 | //^?
@@ -17,7 +17,7 @@
 > 10 |   db;
      |   ^ const db: {
     name: string;
-} | undefined
+}
   11 | //^?
   12 | }
   13 |

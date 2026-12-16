@@ -37,12 +37,14 @@ describe("client and server bindings", () => {
     (locations || []).map(({ range }) => JSON.stringify(range.start)).sort();
 
   const reads = {
-    declaration: at("client const fmt", "fmt"),
-    module: at("static const label = fmt", "fmt"),
-    sameSide: at("client console.log(fmt", "fmt"),
-    content: at("${fmt(count)}", "fmt"),
-    handler: at("count += fmt(count)", "fmt"),
-    script: at("console.log(fmt(count), db.name);\n  db", "fmt"),
+    declaration: at("server const db", "db"),
+    module: at("static const label = fmt(1) + db", "db"),
+    sameSide: at("server console.log(fmt(3), format(3), db", "db"),
+    otherSide: at("client console.log(fmt(2), format(2), db", "db"),
+    shorthand: at("{ db, fmt }", "db"),
+    content: at("${db.name}", "db"),
+    handler: at("fmt(count).length + db", "db"),
+    script: at("lib.store.name);\n  db", "db"),
   };
 
   async function references(position: (typeof reads)[keyof typeof reads]) {
@@ -64,7 +66,7 @@ describe("client and server bindings", () => {
   });
 
   it("leaves a local of the same name out", async () => {
-    const local = await references(at("const fmt = 4", "fmt"));
+    const local = await references(at("const db = count", "db"));
     assert.equal(local.length, 2);
   });
 
@@ -109,7 +111,7 @@ describe("client and server bindings", () => {
     );
     assert.match(
       JSON.stringify(hover?.contents),
-      /const fmt: \(n: number\) => string\\n/,
+      /const db: \{[^}]*name: string;[^}]*\}/,
     );
   });
 });

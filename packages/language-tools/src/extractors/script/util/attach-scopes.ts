@@ -67,12 +67,11 @@ interface Mutation {
   binding: VarBinding;
 }
 
-/** A read of a `client` or `server` binding by code the other side may run. */
+/** A read of a `client` or `server` binding by the other side's statements. */
 interface PlatformRead {
   start: number;
   name: string;
   shorthand: boolean;
-  view: PlatformView;
 }
 
 export type Reference = Mutation | PlatformRead;
@@ -467,21 +466,6 @@ export interface PlatformBinding {
 
 export type Platform = "client" | "server";
 
-/** How code sees a binding: `defined` on its side, `missing` on the other, `optional` on either. */
-export type PlatformView = "defined" | "missing" | "optional";
-
-/** How code only the platform runs (or either, without one) sees the binding. */
-export function getPlatformView(
-  binding: PlatformBinding,
-  platform: Platform | undefined,
-): PlatformView {
-  return platform
-    ? binding.platform === platform
-      ? "defined"
-      : "missing"
-    : "optional";
-}
-
 /** The bindings of `client` and `server` statements, which the other side leaves `undefined`. */
 export function getPlatformBindings(
   { code, program }: Parsed,
@@ -512,10 +496,7 @@ export function getPlatformBindings(
   return bindings;
 }
 
-/**
- * The reads of `client` and `server` bindings in module code a side they are
- * not on runs: `static` and `export` statements, and the other side's.
- */
+/** The reads of `client` and `server` bindings by the other side's statements. */
 function trackPlatformReads(
   { code, program }: Parsed,
   ast: ScriptParser,
@@ -523,31 +504,20 @@ function trackPlatformReads(
   references: Reference[],
 ) {
   for (const node of program.static) {
-    let statements: t.Statement[] | undefined;
-    let platform: Platform | undefined;
-    if (node.type === NodeType.Static) {
-      statements = ast.static(node);
-      platform = getPlatform(code, node);
-    } else if (node.type === NodeType.Export) {
-      const statement = ast.export(node);
-      statements = statement && [statement];
-    }
+    if (node.type !== NodeType.Static) continue;
+    const platform = getPlatform(code, node);
+    const statements = platform && ast.static(node);
     if (!statements) continue;
-
-    const views = new Map<string, PlatformView>();
-    for (const binding of bindings) {
-      const view = getPlatformView(binding, platform);
-      if (view !== "defined") views.set(binding.name, view);
-    }
+    const missing = new Set(
+      bindings
+        .filter((binding) => binding.platform !== platform)
+        .map(({ name }) => name),
+    );
+    if (!missing.size) continue;
     trackAll(statements, {
-      has: (name) => views.has(name),
+      has: (name) => missing.has(name),
       read(id, shorthand) {
-        references.push({
-          start: id.start!,
-          name: id.name,
-          shorthand,
-          view: views.get(id.name)!,
-        });
+        references.push({ start: id.start!, name: id.name, shorthand });
       },
     });
   }
@@ -841,7 +811,6 @@ function trackReferences(
       if (
         track.read &&
         parent &&
-        parent.type !== "ExportSpecifier" &&
         track.has(node.name) &&
         t.isReferenced(node, parent, grandparent)
       ) {

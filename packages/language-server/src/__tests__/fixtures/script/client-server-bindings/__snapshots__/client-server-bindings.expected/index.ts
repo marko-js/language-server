@@ -1,12 +1,3 @@
-const __marko_internal_defined = Marko._.any as {
-  fmt: typeof fmt;
-  db: typeof db;
-  format: typeof format;
-  lib: typeof lib;
-  query: typeof query;
-  page: typeof page;
-  local: typeof local;
-};
 const __marko_internal_missing = Marko._.any as {
   fmt: undefined;
   db: undefined;
@@ -14,56 +5,36 @@ const __marko_internal_missing = Marko._.any as {
   lib: undefined;
   query: undefined;
   page: undefined;
-  local: undefined;
-};
-const __marko_internal_optional = Marko._.any as {
-  fmt: typeof fmt | undefined;
-  db: typeof db | undefined;
-  format: typeof format | undefined;
-  lib: typeof lib | undefined;
-  query: typeof query | undefined;
-  page: typeof page | undefined;
-  local: typeof local | undefined;
+  shared: undefined;
 };
 const fmt = (n: number) => `#${n}`;
 const db = { name: "db" };
 import { format } from "./lib";
 import * as lib from "./lib";
-const label = __marko_internal_optional.fmt(1);
-console.log(fmt(2), __marko_internal_missing.db.name);
-console.log(__marko_internal_missing.fmt(3), db.name);
+const label = fmt(1) + db.name;
+console.log(
+  fmt(2),
+  format(2),
+  __marko_internal_missing.db.name,
+  __marko_internal_missing.lib.store.name,
+);
+console.log(
+  __marko_internal_missing.fmt(3),
+  __marko_internal_missing.format(3),
+  db.name,
+  lib.store.name,
+);
 function query() {
   const fmt = 4;
   return fmt + db.name.length;
 }
 const page = () => __marko_internal_missing.fmt?.(5);
-const mode = __marko_internal_optional.fmt ? "a" : "b";
-export const shared = { fmt: __marko_internal_optional.fmt };
-export class Store {
-  value = __marko_internal_optional.format(1);
-  read() {
-    return __marko_internal_optional.lib.store.name;
-  }
-}
-type Formatter = typeof fmt;
-export interface Options {
-  fmt: Formatter;
-  mode: typeof mode;
-}
-const local = format(3) + fmt(4);
-export const exported = __marko_internal_optional.format(5);
+const shared = { db: __marko_internal_missing.db, fmt };
+export const exported = format(5) + lib.store.name;
 export interface Input {}
 export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
   const $global = Marko._.any as Marko.Global;
-  const fmt = __marko_internal_optional.fmt;
-  const db = __marko_internal_optional.db;
-  const format = __marko_internal_optional.format;
-  const lib = __marko_internal_optional.lib;
-  const query = __marko_internal_optional.query;
-  const page = __marko_internal_optional.page;
-  const local = __marko_internal_optional.local;
-  Marko._.noop({ fmt, db, format, lib, query, page, local });
   const count = Marko._.hoist(() => __marko_internal_hoist__count);
   const local2 = Marko._.hoist(() => __marko_internal_hoist__local2);
   {
@@ -81,45 +52,25 @@ export default Marko._.template((input: Input) => {
         [label];
         [fmt(count)];
         [db.name];
-        return Marko._.voidBody;
-      })(),
-    });
-    Marko._.renderNativeTag("p")({
-      [Marko._.content]: (() => {
-        [fmt?.(count)];
-        [fmt && fmt(count)];
-        [typeof fmt];
-        [db?.name];
-        return Marko._.voidBody;
-      })(),
-    });
-    Marko._.renderNativeTag("p")({
-      [Marko._.content]: (() => {
         [format(count)];
         [lib.store.name];
         return Marko._.voidBody;
       })(),
     });
 
-    fmt;
+    db;
     //^?
-    if (fmt) {
-      [fmt(count)];
-    }
     Marko._.renderNativeTag("p")({
-      "data-x": fmt(count),
+      "data-x": db.name,
       ...{ fmt },
     });
     Marko._.renderNativeTag("button")({
       onClick() {
-        const fmt = __marko_internal_defined.fmt;
         const db = __marko_internal_missing.db;
-        const format = __marko_internal_defined.format;
         const lib = __marko_internal_missing.lib;
         const query = __marko_internal_missing.query;
         const page = __marko_internal_missing.page;
-        const local = __marko_internal_defined.local;
-        Marko._.noop({ fmt, db, format, lib, query, page, local });
+        Marko._.noop({ db, lib, query, page });
         {
           {
             __marko_internal_change__count.count +=
@@ -131,32 +82,26 @@ export default Marko._.template((input: Input) => {
     });
     Marko._.renderNativeTag("button")({
       onDblClick: (() => {
-        const fmt = __marko_internal_defined.fmt;
         const db = __marko_internal_missing.db;
-        const format = __marko_internal_defined.format;
         const lib = __marko_internal_missing.lib;
         const query = __marko_internal_missing.query;
         const page = __marko_internal_missing.page;
-        const local = __marko_internal_defined.local;
-        Marko._.noop({ fmt, db, format, lib, query, page, local });
-        return () => console.log(fmt(count));
+        Marko._.noop({ db, lib, query, page });
+        return () => console.log(db?.name);
       })(),
       [Marko._.content]: Marko._.voidBody,
     });
     Marko._.renderNativeTag("button")({
       onMouseOver() {
-        const fmt = __marko_internal_defined.fmt;
         const db = __marko_internal_missing.db;
-        const format = __marko_internal_defined.format;
         const lib = __marko_internal_missing.lib;
         const query = __marko_internal_missing.query;
         const page = __marko_internal_missing.page;
-        const local = __marko_internal_defined.local;
-        Marko._.noop({ fmt, db, format, lib, query, page, local });
+        Marko._.noop({ db, lib, query, page });
         {
           {
-            const fmt = count;
-            __marko_internal_change__count.count = fmt + 1;
+            const db = count;
+            __marko_internal_change__count.count = db + 1;
           }
         }
       },
@@ -165,12 +110,13 @@ export default Marko._.template((input: Input) => {
     Marko._.renderNativeTag("input")({
       value: String(count),
       valueChange(v) {
-        __marko_internal_change__count.count = fmt(Number(v)).length;
+        __marko_internal_change__count.count =
+          fmt(Number(v)).length + db.name.length;
       },
     });
     __marko_internal_module_2().default._({
       format(n: number) {
-        return fmt(n);
+        return fmt(n) + db.name;
       },
       render: () => db.name,
       onSelect() {
@@ -179,14 +125,11 @@ export default Marko._.template((input: Input) => {
     });
     __marko_internal_module_3().default._({
       onMount() {
-        const fmt = __marko_internal_defined.fmt;
         const db = __marko_internal_missing.db;
-        const format = __marko_internal_defined.format;
         const lib = __marko_internal_missing.lib;
         const query = __marko_internal_missing.query;
         const page = __marko_internal_missing.page;
-        const local = __marko_internal_defined.local;
-        Marko._.noop({ fmt, db, format, lib, query, page, local });
+        Marko._.noop({ db, lib, query, page });
         {
           {
             fmt(count);
@@ -194,30 +137,24 @@ export default Marko._.template((input: Input) => {
         }
       },
       this: (() => {
-        const fmt = __marko_internal_defined.fmt;
         const db = __marko_internal_missing.db;
-        const format = __marko_internal_defined.format;
         const lib = __marko_internal_missing.lib;
         const query = __marko_internal_missing.query;
         const page = __marko_internal_missing.page;
-        const local = __marko_internal_defined.local;
-        Marko._.noop({ fmt, db, format, lib, query, page, local });
+        Marko._.noop({ db, lib, query, page });
         return { name: db?.name };
       })(),
     });
     __marko_internal_module_4().default._({
       async value() {
         {
-          const fmt = __marko_internal_defined.fmt;
           const db = __marko_internal_missing.db;
-          const format = __marko_internal_defined.format;
           const lib = __marko_internal_missing.lib;
           const query = __marko_internal_missing.query;
           const page = __marko_internal_missing.page;
-          const local = __marko_internal_defined.local;
-          Marko._.noop({ fmt, db, format, lib, query, page, local });
+          Marko._.noop({ db, lib, query, page });
           {
-            console.log(fmt(count), db.name);
+            console.log(fmt(count), format(count), db.name, lib.store.name);
             db;
             //^?
           }
@@ -229,15 +166,6 @@ export default Marko._.template((input: Input) => {
       const __marko_internal_rendered_2 = __marko_internal_module_5().default._(
         {
           value: (fmt: (n: number) => string) => fmt(1),
-        },
-      );
-      Marko._.forOfTag(
-        {
-          of: [1],
-        },
-        (fmt) => {
-          [fmt.toFixed()];
-          return Marko._.voidReturn;
         },
       );
       var __marko_internal_hoist__count = count;
