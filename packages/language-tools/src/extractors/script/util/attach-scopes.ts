@@ -222,7 +222,9 @@ export function crawlProgramScope(parsed: Parsed, ast: ScriptParser) {
               if (parsedParams) {
                 for (const param of parsedParams) {
                   checkForMutations(bodyScope, param);
-                  for (const name of getIdentifiers(param)) {
+                  for (const name of Object.keys(
+                    t.getBindingIdentifiers(param),
+                  )) {
                     bodyScope.bindings[name] = {
                       type: BindingType.param,
                       name,
@@ -490,45 +492,6 @@ function resolveWritableVar(scope: Scope, name: string) {
   } while ((curScope = curScope.parent));
 }
 
-function* getIdentifiers(
-  lVal: t.LVal | t.VoidPattern,
-): Generator<string, void> {
-  for (const id of getIdentifierNodes(lVal)) {
-    yield id.name;
-  }
-}
-
-function* getIdentifierNodes(lVal: t.Node): Generator<t.Identifier, void> {
-  switch (lVal.type) {
-    case "Identifier":
-      yield lVal;
-      break;
-    case "ObjectPattern":
-      for (const prop of lVal.properties) {
-        if (prop.type === "RestElement") {
-          yield* getIdentifierNodes(prop.argument);
-        } else {
-          yield* getIdentifierNodes(prop.value);
-        }
-      }
-      break;
-    case "ArrayPattern":
-      for (const element of lVal.elements) {
-        if (element) {
-          if (element.type === "RestElement") {
-            yield* getIdentifierNodes(element.argument);
-          } else {
-            yield* getIdentifierNodes(element);
-          }
-        }
-      }
-      break;
-    case "AssignmentPattern":
-      yield* getIdentifierNodes(lVal.left);
-      break;
-  }
-}
-
 function* getVarIdentifiers(
   parsed: Parsed,
   lVal: t.LVal | t.VoidPattern,
@@ -625,7 +588,7 @@ function trackMutations(
     case "ForInStatement":
     case "ForOfStatement":
       if (node.left.type !== "VariableDeclaration") {
-        for (const id of getIdentifierNodes(node.left)) {
+        for (const id of Object.values(t.getBindingIdentifiers(node.left))) {
           parentBlockMutations.push(id);
         }
       }
@@ -719,12 +682,8 @@ function trackMutations(
       }
       break;
     case "AssignmentExpression":
-      if (node.left.type === "Identifier") {
-        parentBlockMutations.push(node.left);
-      } else {
-        for (const id of getIdentifierNodes(node.left)) {
-          parentBlockMutations.push(id);
-        }
+      for (const id of Object.values(t.getBindingIdentifiers(node.left))) {
+        parentBlockMutations.push(id);
       }
       break;
   }
@@ -783,7 +742,7 @@ function trackShadows(
   scope: Scope,
   shadows: Set<string>,
 ) {
-  for (const name of getIdentifiers(node)) {
+  for (const name of Object.keys(t.getBindingIdentifiers(node))) {
     if (resolveWritableVar(scope, name)) {
       shadows.add(name);
     }
