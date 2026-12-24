@@ -44,7 +44,7 @@ export default Marko._.template((input: Input) => {
               });
             return () => {
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { fromRepeated };
+                readonly [Marko._.scope] = { fromRepeated: fromRepeated };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
@@ -89,7 +89,7 @@ export default Marko._.template((input: Input) => {
                       });
                     return () => {
                       return new (class MarkoReturn<Return = void> {
-                        readonly [Marko._.scope] = { fromIf };
+                        readonly [Marko._.scope] = { fromIf: fromIf };
                         declare return: Return;
                         constructor(_?: Return) {}
                       })();
@@ -131,7 +131,7 @@ export default Marko._.template((input: Input) => {
                         });
                       return () => {
                         return new (class MarkoReturn<Return = void> {
-                          readonly [Marko._.scope] = { fromFor };
+                          readonly [Marko._.scope] = { fromFor: fromFor };
                           declare return: Return;
                           constructor(_?: Return) {}
                         })();
@@ -179,7 +179,7 @@ export default Marko._.template((input: Input) => {
                     });
                   return () => {
                     return new (class MarkoReturn<Return = void> {
-                      readonly [Marko._.scope] = { fromNested };
+                      readonly [Marko._.scope] = { fromNested: fromNested };
                       declare return: Return;
                       constructor(_?: Return) {}
                     })();
@@ -208,7 +208,7 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { fromContent };
+              readonly [Marko._.scope] = { fromContent: fromContent };
               declare return: Return;
               constructor(_?: Return) {}
             })();
@@ -236,7 +236,7 @@ export default Marko._.template((input: Input) => {
             of: input.section,
           },
           (section) => {
-            const __marko_internal_tag_11 = section.content;
+            const __marko_internal_tag_11 = Marko._.given(section.content)[0];
             Marko._.renderDynamicTag(__marko_internal_tag_11)({});
             return Marko._.voidReturn;
           },
@@ -244,7 +244,7 @@ export default Marko._.template((input: Input) => {
         return Marko._.voidReturn;
       },
     });
-    const __marko_internal_tag_12 = Box;
+    const __marko_internal_tag_12 = Marko._.given(Box)[0];
     Marko._.attrTagNames(__marko_internal_tag_12, (input) => {
       input["@section"];
       input["@section"];
@@ -267,7 +267,7 @@ export default Marko._.template((input: Input) => {
                 });
               return () => {
                 return new (class MarkoReturn<Return = void> {
-                  readonly [Marko._.scope] = { fromDefine };
+                  readonly [Marko._.scope] = { fromDefine: fromDefine };
                   declare return: Return;
                   constructor(_?: Return) {}
                 })();
@@ -292,12 +292,12 @@ export default Marko._.template((input: Input) => {
         __marko_internal_module_3().default._({
           // An untyped tag
           [Marko._.contentFor(__marko_internal_module_3)]: (input: any) => {
-            const __marko_internal_tag_15 = input.section;
+            const __marko_internal_tag_15 = Marko._.given(input.section)[0];
             Marko._.renderDynamicTag(__marko_internal_tag_15)({});
             return Marko._.voidReturn;
           },
         });
-      const __marko_internal_tag_16 = Untyped;
+      const __marko_internal_tag_16 = Marko._.given(Untyped)[0];
       Marko._.attrTagNames(__marko_internal_tag_16, (input) => {
         input["@section"];
         input["@section"];
@@ -332,7 +332,9 @@ export default Marko._.template((input: Input) => {
                               });
                             return () => {
                               return new (class MarkoReturn<Return = void> {
-                                readonly [Marko._.scope] = { fromUntyped };
+                                readonly [Marko._.scope] = {
+                                  fromUntyped: fromUntyped,
+                                };
                                 declare return: Return;
                                 constructor(_?: Return) {}
                               })();
@@ -394,7 +396,7 @@ export default Marko._.template((input: Input) => {
                             });
                           return () => {
                             return new (class MarkoReturn<Return = void> {
-                              readonly [Marko._.scope] = { fromLoop };
+                              readonly [Marko._.scope] = { fromLoop: fromLoop };
                               declare return: Return;
                               constructor(_?: Return) {}
                             })();
@@ -447,7 +449,9 @@ export default Marko._.template((input: Input) => {
                             value: () => row,
                           });
                         return new (class MarkoReturn<Return = void> {
-                          readonly [Marko._.scope] = { besideError };
+                          readonly [Marko._.scope] = {
+                            besideError: besideError,
+                          };
                           declare return: Return;
                           constructor(_?: Return) {}
                         })();
@@ -496,7 +500,9 @@ export default Marko._.template((input: Input) => {
                               });
                             return () => {
                               return new (class MarkoReturn<Return = void> {
-                                readonly [Marko._.scope] = { fromScriptletIf };
+                                readonly [Marko._.scope] = {
+                                  fromScriptletIf: fromScriptletIf,
+                                };
                                 declare return: Return;
                                 constructor(_?: Return) {}
                               })();
@@ -554,7 +560,7 @@ export default Marko._.template((input: Input) => {
                         });
                       return () => {
                         return new (class MarkoReturn<Return = void> {
-                          readonly [Marko._.scope] = { fromCell };
+                          readonly [Marko._.scope] = { fromCell: fromCell };
                           declare return: Return;
                           constructor(_?: Return) {}
                         })();

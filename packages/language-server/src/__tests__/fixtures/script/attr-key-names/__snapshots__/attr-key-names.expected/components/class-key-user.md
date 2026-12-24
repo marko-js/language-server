@@ -5,13 +5,12 @@
   4 | <for|row| of=[{ id: "a" }]>
 > 5 |   <key-tag key=`row-${row.id}` no-update class="c"/>
     |            ^ (property) Marko.Directives.key?: AttrString
----
 Used to uniquely identify a tag within a template in order
-to get an element reference to it later.  
+to get an element reference to it later.
 
-*@see* — Marko.Component.getEl *  
+*@see* — [Marko.Component.getEl](<marko>/index.d.ts#177,7-177,12)
 
-*@see* — Marko.Component.getComponent
+*@see* — [Marko.Component.getComponent](<marko>/index.d.ts#184,7-184,19)
   6 | //         ^?          ^?      ^?
   7 | </for>
   8 | <key-tag key=1/>
@@ -36,7 +35,6 @@ to get an element reference to it later.
   4 | <for|row| of=[{ id: "a" }]>
 > 5 |   <key-tag key=`row-${row.id}` no-update class="c"/>
     |                                ^ (property) Marko.Directives["no-update"]?: AttrBoolean
----
 Tells Marko to avoid updating the element or its contents (excluding custom tags which may rerender independently).
   6 | //         ^?          ^?      ^?
   7 | </for>
@@ -49,13 +47,12 @@ Tells Marko to avoid updating the element or its contents (excluding custom tags
    9 | // A directive's modifier after a `:` is dropped: `key:scoped` is `key`.
 > 10 | <key-tag key:scoped=1/>
      |          ^ (property) Marko.Directives.key?: AttrString
----
 Used to uniquely identify a tag within a template in order
-to get an element reference to it later.  
+to get an element reference to it later.
 
-*@see* — Marko.Component.getEl *  
+*@see* — [Marko.Component.getEl](<marko>/index.d.ts#177,7-177,12)
 
-*@see* — Marko.Component.getComponent
+*@see* — [Marko.Component.getComponent](<marko>/index.d.ts#184,7-184,19)
   11 | //       ^?
   12 | // Names that only start like a directive's are attributes.
   13 | <key-tag keyboard="k"/>
@@ -67,13 +64,12 @@ to get an element reference to it later.
   15 | // A native tag's directives are checked apart too, and a dynamic tag's.
 > 16 | <div key="el" no-update-if(true) class="d"/>
      |      ^ (property) Marko.Directives.key?: AttrString
----
 Used to uniquely identify a tag within a template in order
-to get an element reference to it later.  
+to get an element reference to it later.
 
-*@see* — Marko.Component.getEl *  
+*@see* — [Marko.Component.getEl](<marko>/index.d.ts#177,7-177,12)
 
-*@see* — Marko.Component.getComponent
+*@see* — [Marko.Component.getComponent](<marko>/index.d.ts#184,7-184,19)
   17 | //   ^?
   18 | <div key={}/>
   19 | <${"span"} key="s" no-update-body/>
@@ -107,7 +103,7 @@ to get an element reference to it later.
   11 | //       ^?
   12 | // Names that only start like a directive's are attributes.
 > 13 | <key-tag keyboard="k"/>
-     |          ^^^^^^^^ Object literal may only specify known properties, and '"keyboard"' does not exist in type 'Input'.
+     |          ^^^^^^^^ Object literal may only specify known properties, and 'keyboard' does not exist in type 'Input'.
   14 | <key-tag no-update-x=1/>
   15 | // A native tag's directives are checked apart too, and a dynamic tag's.
   16 | <div key="el" no-update-if(true) class="d"/>

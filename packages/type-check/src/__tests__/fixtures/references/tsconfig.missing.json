@@ -1,0 +1,5 @@
+{
+  // A solution with a reference to a project that is not there.
+  "files": [],
+  "references": [{ "path": "./a" }, { "path": "./gone" }]
+}

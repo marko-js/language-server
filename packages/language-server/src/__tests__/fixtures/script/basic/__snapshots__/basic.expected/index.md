@@ -26,7 +26,7 @@
    9 |   ${x}
   10 | //  ^?
 > 11 |   ${input.name}
-     |           ^ (property) Input<T>.name: T extends string
+     |           ^ (property) Input<T>.name: T
   12 | //        ^?
   13 | </div>
   14 |

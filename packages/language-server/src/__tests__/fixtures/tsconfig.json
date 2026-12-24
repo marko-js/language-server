@@ -1,8 +1,12 @@
 {
   "include": ["./**/*"],
-  // The fixture on Marko 6 sets up a project of its own: one program cannot
-  // hold two runtimes' global `Marko`.
-  "exclude": ["**/__snapshots__", "script/template-consumers-marko-6"],
+  // The configured-* fixtures set up projects of their own, as does the one
+  // on Marko 6: one program cannot hold two runtimes' global `Marko`.
+  "exclude": [
+    "**/__snapshots__",
+    "**/configured-*",
+    "script/template-consumers-marko-6"
+  ],
   "compilerOptions": {
     "lib": ["ESNext", "dom"],
     "strict": true,
@@ -23,5 +27,11 @@
     "noFallthroughCasesInSwitch": true,
     "allowSyntheticDefaultImports": true,
     "forceConsistentCasingInFileNames": true
-  }
+  },
+  "contentMappers": [
+    {
+      "package": "@marko/language-tools",
+      "extensions": [".marko", ".module.css", ".module.scss", ".module.less"]
+    }
+  ]
 }

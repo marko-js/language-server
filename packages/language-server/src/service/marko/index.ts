@@ -8,6 +8,7 @@ import { findDocumentLinks } from "./document-links";
 import { findDocumentSymbols } from "./document-symbols";
 import { format, formatDocument, type FormatOptions } from "./format";
 import { doHover } from "./hover";
+import { getScriptOutput } from "./script-output";
 import { doValidate } from "./validate";
 
 export default {
@@ -22,6 +23,11 @@ export default {
   findDocumentSymbols,
   format,
   commands: {
+    "$/showScriptOutput": async (uri: string) => {
+      const doc = documents.get(uri);
+      if (doc?.languageId !== "marko") return;
+      return getScriptOutput(doc);
+    },
     "$/formatWithMode": async ({
       doc: docURI,
       options,

@@ -15,7 +15,7 @@
   10 |   }
   11 |   onCreate(input: Input<FirstName, LastName>) {
 > 12 |     this.state = { name: `${input.firstName} ${input.lastName}` };
-     |                                   ^ (property) Input<FirstName, LastName>.firstName: FirstName extends string
+     |                                   ^ (property) Input<FirstName, LastName>.firstName: FirstName
   13 | //                                ^?                 ^?
   14 |   }
   15 |   onMount() {
@@ -26,7 +26,7 @@
   10 |   }
   11 |   onCreate(input: Input<FirstName, LastName>) {
 > 12 |     this.state = { name: `${input.firstName} ${input.lastName}` };
-     |                                                      ^ (property) Input<FirstName, LastName>.lastName: LastName extends string
+     |                                                      ^ (property) Input<FirstName, LastName>.lastName: LastName
   13 | //                                ^?                 ^?
   14 |   }
   15 |   onMount() {

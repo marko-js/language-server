@@ -44,12 +44,39 @@
 ```
 
 ## Diagnostics
+### Ln 1, Col 1
+```marko
+> 1 | export interface Input {
+    | ^ Cannot mix Tags API and Class API features in the same file:
+
+Scriptlet at src/__tests__/fixtures/script/attr-tags-repeated-typed/index.marko(5,1):
+  3 | }
+  4 |
+> 5 | $ const flag = Math.random() > 0.5;
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  6 |
+  7 | <menu>
+  8 |   <@item|{ foo }| size="small">${foo}</@item>
+
+Tag variable at src/__tests__/fixtures/script/attr-tags-repeated-typed/index.marko(91,6):
+  89 | // A bind on a repeated attribute tag: clean when the variable takes what its
+  90 | // change handler gives
+> 91 | <let/both = "a" as string | number/>
+     |      ^^^^
+  92 | <groups>
+  93 |   <@group selected:=both/>
+  94 |   <@group selected:=both/>
+  2 |   user?: { name: string; email: string };
+  3 | }
+  4 |
+```
+
 ### Ln 47, Col 10
 ```marko
   45 |
   46 | <menu>
 > 47 |   <@item size="huge"/>
-     |          ^^^^ Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+     |          ^^^^ Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   48 |   <@item|{ foo }|>${foo}</@item>
   49 | </menu>
   50 |
@@ -60,7 +87,7 @@
   50 |
   51 | <menu>
 > 52 |   <@item|{ foo }| bogus=1>${foo}</@item>
-     |                   ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
   53 |   <@item|{ foo }|>${foo}</@item>
   54 | </menu>
   55 |
@@ -71,9 +98,7 @@
   57 |   <@item|{ foo }|>${foo}</@item>
   58 |   <if=flag>
 > 59 |     <@item|{ foo }| bogus=1>${foo}</@item>
-     |                     ^^^^^ Type '{ item: { bogus: number; content: ({ foo }: { foo: string; }) => Void; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'item' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
   60 |   </if>
   61 | </menu>
   62 |
@@ -84,7 +109,7 @@
   64 |   <@item|{ foo }|>${foo}</@item>
   65 |   <for|name| of=["a"]>
 > 66 |     <@item|{ foo }| bogus=name>${foo}</@item>
-     |                     ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; row?: AttrTag<{ label: string; }> | undefined; content: Body<[{ foo: string; }], void>; }>'.
   67 |   </for>
   68 | </menu>
   69 |
@@ -95,7 +120,7 @@
   70 | <menu>
   71 |   <@item|{ foo }|>
 > 72 |     <@row label="a" bogus=1/>
-     |                     ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ label: string; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ label: string; }>'.
   73 |     <@row label="b"/>
   74 |     ${foo}
   75 |   </@item>

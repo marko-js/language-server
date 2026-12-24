@@ -1,0 +1,6 @@
+import { format } from "./format.js";
+import { round } from "./round";
+static const unit = "USD";
+<span>
+  ${format(round(input.value))} ${unit}
+</span>

@@ -1,0 +1,6 @@
+// use tags
+export interface Input extends Marko.HTML.Button {
+  label: string;
+  content?: Marko.Body;
+}
+<button title=input.label><${input.content}/></button>

@@ -13,6 +13,11 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void x;
+    void x;
+    void x;
+    void x;
+    void x;
     Marko._.renderNativeTag("div")({
       onClick() {
         __marko_internal_change__x.x = "Hello!";

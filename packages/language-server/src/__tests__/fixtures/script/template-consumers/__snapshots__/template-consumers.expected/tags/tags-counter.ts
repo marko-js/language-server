@@ -15,6 +15,7 @@ const Input = Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void count;
     Marko._.renderNativeTag("button")({
       onClick() {
         __marko_internal_change__count.count++;

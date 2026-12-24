@@ -10,7 +10,7 @@ export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
   const $global = Marko._.any as Marko.Global;
   const fromUnion = Marko._.hoist(() => __marko_internal_hoist__fromUnion);
-  const __marko_internal_tag_1 = FlatOrMenu;
+  const __marko_internal_tag_1 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@item"];
   });
@@ -27,7 +27,7 @@ export default Marko._.template((input: Input) => {
       },
     },
   );
-  const __marko_internal_tag_2 = FlatOrMenu;
+  const __marko_internal_tag_2 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@item"];
     input["@item"];
@@ -57,7 +57,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_3 = FlatOrMenu;
+  const __marko_internal_tag_3 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
     input["@item"];
   });
@@ -87,7 +87,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("item"),
     },
   );
-  const __marko_internal_tag_4 = FlatOrMenu;
+  const __marko_internal_tag_4 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
     input["@item"];
   });
@@ -124,7 +124,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("item"),
     },
   );
-  const __marko_internal_tag_5 = FlatOrMenu;
+  const __marko_internal_tag_5 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
     input["@item"];
     Marko._.nestedAttrTagNames(input["@item"], (input) => {
@@ -163,7 +163,7 @@ export default Marko._.template((input: Input) => {
       },
     },
   );
-  const __marko_internal_tag_6 = FlatOrMenu;
+  const __marko_internal_tag_6 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
     input["@item"];
     input["@item"];
@@ -189,7 +189,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_7 = FlatOrMenu;
+  const __marko_internal_tag_7 = Marko._.given(FlatOrMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_7, (input) => {
     input["@item"];
     input["@item"];
@@ -219,7 +219,7 @@ export default Marko._.template((input: Input) => {
                       });
                     return () => {
                       return new (class MarkoReturn<Return = void> {
-                        readonly [Marko._.scope] = { fromUnion };
+                        readonly [Marko._.scope] = { fromUnion: fromUnion };
                         declare return: Return;
                         constructor(_?: Return) {}
                       })();
@@ -239,7 +239,7 @@ export default Marko._.template((input: Input) => {
       // ^?
     },
   });
-  const __marko_internal_tag_9 = native;
+  const __marko_internal_tag_9 = Marko._.given(native)[0];
   Marko._.attrTagNames(__marko_internal_tag_9, (input) => {
     input["@item"];
     input["@item"];
@@ -260,7 +260,7 @@ export default Marko._.template((input: Input) => {
       },
     ],
   });
-  const __marko_internal_tag_10 = flag ? ClassMenu : "div";
+  const __marko_internal_tag_10 = Marko._.given(flag ? ClassMenu : "div")[0];
   Marko._.attrTagNames(__marko_internal_tag_10, (input) => {
     input["@item"];
   });

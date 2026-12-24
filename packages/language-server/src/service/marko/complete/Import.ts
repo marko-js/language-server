@@ -35,13 +35,11 @@ export function Import({
 
   const result: CompletionItem[] = [];
 
-  for (const tag of lookup.getTagsSorted()) {
+  for (const tag of lookup.tags) {
     if (
       (tag.template || tag.renderer) &&
       !(
-        tag.html ||
-        tag.parser ||
-        tag.translator ||
+        tag.hasHooks ||
         tag.isNestedTag ||
         tag.name === "*" ||
         tag.parseOptions?.statement ||

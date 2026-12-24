@@ -10,7 +10,7 @@ export function OpenTagName({
 }: HoverMeta<Node.OpenTagName>): HoverResult {
   const tag = node.parent;
   const range = parsed.locationAt(node);
-  const tagDef = tag.nameText && lookup.getTag(tag.nameText);
+  const tagDef = tag.nameText && lookup.get(tag.nameText);
 
   if (tagDef) {
     const completion = getTagNameCompletion({

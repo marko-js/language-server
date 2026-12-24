@@ -39,7 +39,10 @@ async function codeAction(src: string) {
 function waitForNewDiagnostic(): Promise<vscode.Diagnostic> {
   return new Promise((resolve) => {
     const listener = vscode.languages.onDidChangeDiagnostics((change) => {
-      const [result] = vscode.languages.getDiagnostics(change.uris[0]);
+      // Not one from before `updateTestDoc` removed the cursor character.
+      const result = vscode.languages
+        .getDiagnostics(change.uris[0])
+        .find(({ message }) => !message.includes("█"));
       if (result) {
         listener.dispose();
         resolve(result);

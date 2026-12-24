@@ -4,12 +4,10 @@
   4 |
   5 | // A wrapper extending a deprecated tag's input.
 > 6 | export interface Input extends FancyInput {}
-    |                                ^ (alias) interface FancyInput
-import FancyInput
----
-A button with a fancy border, see {@link https://example.com/fancy the guide}.  
+    |                                ^ (alias) interface Input
+A button with a fancy border, see [the guide](https://example.com/fancy).
 
-*@deprecated* — Use `<plain-button>` instead.  
+*@deprecated* — Use `<plain-button>` instead.
 
 *@see* — https://example.com/fancy-button
   7 | //                             ^?
@@ -22,14 +20,12 @@ A button with a fancy border, see {@link https://example.com/fancy the guide}.
    7 | //                             ^?
    8 |
 >  9 | <FancyButton label="Go"/>
-     |    ^ (alias) const FancyButton: Marko.Template<FancyInput, void> & {
+     |    ^ (alias) const Input: Marko.Template<FancyInput, void> & {
     Component: typeof Marko.Component;
 }
-import FancyButton
----
-A button with a fancy border, see {@link https://example.com/fancy the guide}.  
+A button with a fancy border, see [the guide](https://example.com/fancy).
 
-*@deprecated* — Use `<plain-button>` instead.  
+*@deprecated* — Use `<plain-button>` instead.
 
 *@see* — https://example.com/fancy-button
   10 | // ^?
@@ -42,14 +38,12 @@ A button with a fancy border, see {@link https://example.com/fancy the guide}.
    9 | <FancyButton label="Go"/>
   10 | // ^?
 > 11 | <${FancyButton} label="Go"/>
-     |     ^ (alias) const FancyButton: Marko.Template<FancyInput, void> & {
+     |     ^ (alias) const Input: Marko.Template<FancyInput, void> & {
     Component: typeof Marko.Component;
 }
-import FancyButton
----
-A button with a fancy border, see {@link https://example.com/fancy the guide}.  
+A button with a fancy border, see [the guide](https://example.com/fancy).
 
-*@deprecated* — Use `<plain-button>` instead.  
+*@deprecated* — Use `<plain-button>` instead.
 
 *@see* — https://example.com/fancy-button
   12 | //  ^?
@@ -79,7 +73,8 @@ A button with a fancy border, see {@link https://example.com/fancy the guide}.
 
 [components/ShinyButton.marko](<fixture>/components/ShinyButton.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A button that shines.
   17 | // ^?
   18 |
@@ -93,7 +88,8 @@ A button that shines.
 > 20 | <id/buttonId/>
      |   ^ Core Marko &lt;id&gt; tag.
 (alias) const Input: Marko.Template<Input, {
----
+    value: string;
+}>
 Exposes a short unique id string through its tag variable, for `id=` and
 aria attributes.
 
@@ -109,8 +105,9 @@ aria attributes.
   21 | //^?
 > 22 | <await|n|=Promise.resolve(buttonId)>${n}</await>
      |   ^ Core Marko &lt;await&gt; tag.
-(alias) const Input: Marko.TemplateOf<(<T>(input: Input<T>) => void)> & {
----
+(alias) const Input: Marko.TemplateOf<<T>(input: Input<T>) => void> & {
+    Component: typeof Marko.Component;
+}
 Renders asynchronously with the result of the promise in its argument:
 `@then` with the value it resolves to, `@catch` with the error it rejects
 with, and `@placeholder` while it is pending.

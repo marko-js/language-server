@@ -10,7 +10,7 @@ export default Marko._.template((input: Input) => {
   const $global = Marko._.any as Marko.Global;
   const greeted = Marko._.hoist(() => __marko_internal_hoist__greeted);
   const first = Marko._.hoist(() => __marko_internal_hoist__first);
-  const __marko_internal_tag_1 = Greeting;
+  const __marko_internal_tag_1 = Marko._.given(Greeting)[0];
   {
     const greeted = Marko._.returned(() => __marko_internal_rendered_1);
     const __marko_internal_rendered_1 = Marko._.renderDynamicTag(
@@ -22,14 +22,14 @@ export default Marko._.template((input: Input) => {
         name: "Ann",
       },
     );
-    const __marko_internal_tag_2 = Greeting;
+    const __marko_internal_tag_2 = Marko._.given(Greeting)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)(
       //        ^?      ^?
       {
         name: 1,
       },
     );
-    const __marko_internal_tag_3 = List;
+    const __marko_internal_tag_3 = Marko._.given(List)[0];
     {
       const first = Marko._.returned(() => __marko_internal_rendered_3);
       const __marko_internal_rendered_3 = Marko._.renderDynamicTag(
@@ -37,7 +37,7 @@ export default Marko._.template((input: Input) => {
       )({
         items: [1, 2],
       });
-      const __marko_internal_tag_4 = Legacy;
+      const __marko_internal_tag_4 = Marko._.given(Legacy)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_4)(
         //    ^?
         {
@@ -54,7 +54,7 @@ export default Marko._.template((input: Input) => {
           })(),
         },
       );
-      const __marko_internal_tag_5 = Panel;
+      const __marko_internal_tag_5 = Marko._.namedOrContent(Panel)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_5)(
         // A declaration of a Class API template has its `Component`, as `mtc` writes
         // it: its body is its `renderBody`.
@@ -62,7 +62,7 @@ export default Marko._.template((input: Input) => {
           [Marko._.contentFor(__marko_internal_tag_5)]: Marko._.voidBody,
         },
       );
-      const __marko_internal_tag_6 = OwnTyped;
+      const __marko_internal_tag_6 = Marko._.given(OwnTyped)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_6)(
         // A legacy `x.d.marko` stands in for a template wherever it is, a project's
         // own too.
@@ -71,7 +71,7 @@ export default Marko._.template((input: Input) => {
           title: "Hi",
         },
       );
-      const __marko_internal_tag_7 = OwnEmitted;
+      const __marko_internal_tag_7 = Marko._.given(OwnEmitted)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_7)(
         //                   ^?
         // A project's own template is read from its source, whatever `x.d.marko.ts`

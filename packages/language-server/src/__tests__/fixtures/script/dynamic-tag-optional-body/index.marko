@@ -1,0 +1,115 @@
+import Child from "./tags/child.marko";
+import Repeat from "./tags/repeat.marko";
+import Choice from "./tags/choice.marko";
+import Tabs from "./tags/tabs.marko";
+import Format from "./tags/format.marko";
+import Entry from "./tags/entry.marko";
+import Panel from "./tags/panel.marko";
+import Legacy from "./legacy.marko";
+import Modern from "./tags/modern.marko";
+export interface Input<T> {
+  value: T;
+  show?: boolean;
+  content?: Marko.Body<[value: T, index: number]>;
+  row?: Marko.Body<[{ id: number }]>;
+  cell?: Marko.Body<[T]>;
+  plain?: Marko.Body;
+  as?: Marko.Template<{ size: number }>;
+  header?: Marko.AttrTag<{ content: Marko.Body }>;
+  price?: Marko.Body<[amount?: number]>;
+  amount?: number;
+  counted?: Marko.Body<[], { value: number }>;
+  total: { content?: Marko.Body<[], { value: number }> };
+  item: Marko.AttrTag<
+    Omit<Marko.HTML.LI, "content"> & { content: Marko.Body<[number]> }
+  >;
+  menu: Marko.AttrTag<{
+    content?: Marko.Body<[{ option?: Marko.AttrTag<{ label: string }> }]> | false;
+  }>;
+  render?: Marko.Body<[Marko.AttrTag<{ content: Marko.Body }>]>;
+  given: Marko.AttrTag<{ content: Marko.Body }>;
+  note: Marko.AttrTag<{ title: string; content?: Marko.Body | false }>;
+  wrap?: Marko.Body<[options?: { count: number; content: Marko.Body }]>;
+  spread?: Marko.Body<[T & { content: Marko.Body }]>;
+  mixed?:
+    | Marko.Template<T & { content: Marko.Body }>
+    | Marko.Body<[T & { content: Marko.Body }]>;
+  either?: Marko.Template<
+    { text: string } | { title: string; content: Marko.Body }
+  >;
+  button?: typeof Legacy | typeof Modern;
+  unknown: any;
+}
+
+// A name that is not given renders nothing, so it is checked as when it is.
+<${input.content}(input.value, 1)/>
+<${input.content}(input.value, "a")/>
+<${input.content}(input.value)/>
+<${input.show && input.content}(input.value, 1)/>
+<${input.show && input.content}(input.value, "a")/>
+<${input.row} id=1/>
+<${input.row} id="a"/>
+<${input.cell}(input.value)/>
+<${input.cell}(1)/>
+<${input.price}(input.amount)/>
+<${input.price}("a")/>
+<${input.as} size=1/>
+<${input.as} size="a"/>
+<${input.show && Child} size="a"/>
+<${input.counted}/counted/>
+<b>${counted.toFixed()}</b>
+<${input.total}/total/>
+<b>${total.toFixed()}</b>
+<${input.item}(1)/>
+<${input.item}("a")/>
+
+// Content is then rendered alone, whatever the tag takes.
+<${input.plain}>Fallback</>
+<${input.row} id=1>Fallback</>
+<${input.content}(input.value, 1)>Fallback</>
+<${input.as} size=1>Fallback</>
+<${input.show && Child} size=1>Fallback</>
+<${input.header}>Fallback</>
+<${input.note}>${input.note.title}</>
+<${input.render}(input.given)><${input.given}/></>
+<${Child} size=1>Not taken</>
+<${input.given}>Not taken</>
+<${input.given} ...input.given/>
+<${input.note} ...input.note/>
+
+// Its arguments, attributes and attribute tags are still checked.
+<${input.content}(input.value, "a")>Fallback</>
+<${input.row} id="a">Fallback</>
+<${input.wrap} count="a">Content</>
+<${input.wrap} count=1>Content</>
+<${input.spread} ...input.value>Content</>
+<${input.mixed} ...input.value>Content</>
+<${input.as} size="a">Fallback</>
+<${input.show && Tabs}><@tab|n| label="a">${n.missing}</@tab>Fallback</>
+<${input.show && Tabs}><@tab label=1>A</@tab>Fallback</>
+<${input.show && Format} value=1 format=((n: number) => n.toFixed())>Fallback</>
+<${input.show && Format} value=1 format=1>Fallback</>
+
+// But for a tag that takes content, which is checked with it.
+<${input.show && Repeat}|item| items=[1]>${item.missing}</>
+<${input.show && Repeat}|item| items=1>${item}</>
+<${input.show && "a"} href="/">Link</>
+<${input.show && Choice}|n| mode="custom">${n.toFixed()}</>
+<${input.show && Choice} mode="text" text="a">Fallback</>
+<${input.either} text="a">Fallback</>
+<${input.either} title="a">Content</>
+
+// Marko 5's types have a `renderBody` for an element, which a tag's input may extend.
+<${Entry}|n| class="a">${n.toFixed()}</>
+<${input.show && Entry}|n| class="a">${n.missing}</>
+<${Panel}>Content</>
+<${input.button} label="Save">Content</>
+<${input.button} label=1>Content</>
+
+// Content that may be `false` is checked as when it is not.
+<${input.menu}><@option label=1/></>
+<const/Menu=input.menu/>
+<Menu><for|i| of=[1]><@option label=i/></for></Menu>
+
+// One of no known type takes anything.
+<${input.unknown}("a", 1)>Fallback</>

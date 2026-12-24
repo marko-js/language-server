@@ -1,0 +1,5 @@
+export interface Input<T> {
+  items: T[];
+  content: Marko.Body<[T]>;
+}
+<for|item| of=input.items><${input.content}(item)/></for>

@@ -14,6 +14,8 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void x;
+    void x;
     Marko._.renderNativeTag("button")({
       onClick() {
         __marko_internal_change__x.x++;
@@ -21,7 +23,9 @@ export default Marko._.template((input: Input) => {
       },
       [Marko._.content]: Marko._.voidBody,
     });
-    const __marko_internal_tag_2 = Marko._.interpolated`foo`;
+    const __marko_internal_tag_2 = Marko._.givenOrContent(
+      Marko._.interpolated`foo`,
+    )[0];
     const __marko_internal_rendered_2 = Marko._.renderDynamicTag(
       __marko_internal_tag_2,
       Marko._.signature(__marko_internal_tag_2),
@@ -39,6 +43,7 @@ export default Marko._.template((input: Input) => {
             "value",
             __marko_internal_rendered_3,
           );
+          void y;
           Marko._.renderNativeTag("button")({
             onClick() {
               __marko_internal_change__x.x++;
@@ -50,7 +55,7 @@ export default Marko._.template((input: Input) => {
           });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { y };
+              readonly [Marko._.scope] = { y: y };
               declare return: Return;
               constructor(_?: Return) {}
             })();

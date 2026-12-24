@@ -13,7 +13,7 @@ const Input = Marko._.templateOf(<T,>(input: Input<T>) => {
   const $global = Marko._.any as Marko.Global;
   Marko._.renderNativeTag("div")({
     [Marko._.content]: (() => {
-      const __marko_internal_tag_1 = input.renderBody;
+      const __marko_internal_tag_1 = Marko._.given(input.renderBody)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_1)(input.value);
       return Marko._.voidBody;
     })(),

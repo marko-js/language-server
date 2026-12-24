@@ -5,13 +5,13 @@
       "name": "Develop",
       "stopAll": true,
       "preLaunchTask": "build",
-      "configurations": ["Launch Client", "Attach to Server", "Attach to TypeScript Plugin"],
+      "configurations": ["Launch Client", "Attach to Server"],
     },
     {
       "name": "Test",
       "stopAll": true,
       "preLaunchTask": "build",
-      "configurations": ["Launch Test Client", "Attach to Server", "Attach to TypeScript Plugin"],
+      "configurations": ["Launch Test Client", "Attach to Server"],
     }
   ],
   "configurations": [
@@ -21,7 +21,6 @@
       "request": "launch",
       "runtimeExecutable": "${execPath}",
       "args": [
-        "--disable-extensions",
         "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
         "${workspaceFolder}/packages/language-server/src/__tests__/fixtures"
       ],
@@ -29,9 +28,6 @@
         "${workspaceFolder}/**/dist/*.js",
         "!**/node_modules/**"
       ],
-      "env": {
-        "TSS_DEBUG_BRK": "5859"
-      },
       "presentation": {
         "hidden": true
       }
@@ -43,8 +39,10 @@
       "runtimeExecutable": "${execPath}",
       "args": [
         "--disable-extensions",
+        "--disable-workspace-trust",
         "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
-        "--extensionTestsPath=${workspaceFolder}/packages/vscode/dist/__tests__/index.js"
+        "--extensionTestsPath=${workspaceFolder}/packages/vscode/dist/__tests__/index.js",
+        "${workspaceFolder}/packages/vscode/.vscode-test/projects"
       ],
       "outFiles": [
         "${workspaceFolder}/**/dist/*.js",
@@ -60,18 +58,6 @@
       "request": "attach",
       "restart": true,
       "port": 6009,
-      "timeout": 10e5,
-      "continueOnAttach": true,
-      "presentation": {
-        "hidden": true
-      }
-    },
-    {
-      "name": "Attach to TypeScript Plugin",
-      "type": "node",
-      "request": "attach",
-      "restart": true,
-      "port": 5859,
       "timeout": 10e5,
       "continueOnAttach": true,
       "presentation": {

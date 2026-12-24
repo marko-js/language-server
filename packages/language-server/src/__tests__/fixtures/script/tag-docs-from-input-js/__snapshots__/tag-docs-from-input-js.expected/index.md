@@ -6,8 +6,11 @@
 
 [components/js-button.marko](<fixture>/components/js-button.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Component;
+}
 A button, typed with JSDoc.
+
+*@deprecated* — Use `<js-link>` instead.
   2 | // ^?
   3 | <js-link href="/"/>
   4 | // ^?
@@ -22,7 +25,8 @@ A button, typed with JSDoc.
 
 [components/js-link.marko](<fixture>/components/js-link.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Component;
+}
 A link, typed with JSDoc.
   4 | // ^?
   5 | <js-no-input/>
@@ -38,6 +42,8 @@ A link, typed with JSDoc.
 
 [components/js-no-input.marko](<fixture>/components/js-no-input.marko)
 (alias) const JsNoInput: Marko.Template<Input, void> & {
+    Component: typeof Component;
+}
   6 | // ^?
   7 |
 ```

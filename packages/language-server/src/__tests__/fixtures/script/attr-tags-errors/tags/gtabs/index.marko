@@ -1,0 +1,7 @@
+export interface Input<T> {
+  selected: T;
+  tab: Marko.AttrTag<{ value: T; label: (index: number) => string }>;
+}
+<for|tab, i| of=input.tab>
+  <button disabled=(input.selected === tab.value)>${tab.label(i)}</button>
+</for>

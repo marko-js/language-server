@@ -1,0 +1,6 @@
+exit 0
+
+dist/counter.component.d.ts
+dist/counter.component.js
+dist/counter.d.marko.ts
+dist/counter.marko

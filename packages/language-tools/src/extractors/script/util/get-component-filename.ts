@@ -1,3 +1,4 @@
+import { matchSupportingFiles } from "@marko/compiler/project";
 import fs from "fs";
 import path from "path";
 
@@ -5,22 +6,19 @@ import * as Project from "../../../util/project";
 
 export function getComponentFilename(from: string) {
   const dir = path.dirname(from);
-  let nameNoExt = path.basename(from, ".marko");
-  if (nameNoExt.endsWith(".d")) {
-    nameNoExt = nameNoExt.slice(0, -2);
-  }
-  const isEntry = nameNoExt === "index";
-  const fileMatch = `(${nameNoExt.replace(/[.*+?^$[\]()|\\:!{}]/g, "\\$&")}\\.${
-    isEntry ? "|" : ""
-  })`;
-  const componentMatch = new RegExp(
-    `^${fileMatch}component(-browser)?\\.\\w+$`,
+  const file = matchComponent(from, tryReaddirSync(dir));
+  if (file) return path.join(dir, file);
+}
+
+export function matchComponent(from: string, entries: string[]) {
+  const files = matchSupportingFiles(
+    from.replace(/\.d\.marko$/, ".marko"),
+    entries,
+    ["component", "component-browser"],
+    "class",
   );
-  for (const entry of tryReaddirSync(dir)) {
-    if (componentMatch.test(entry)) {
-      return path.join(dir, entry);
-    }
-  }
+  // Of a component split in two, the browser's has the event handlers.
+  return files["component-browser"] ?? files.component;
 }
 
 type Listings = Map<string, { mtimeMs: number; entries: string[] }>;

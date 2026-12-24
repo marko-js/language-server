@@ -10,5 +10,5 @@ CHANGELOG.md
 **/.tsbuildinfo
 **/__tests__
 
-!dist/lib.*.d.ts
-!dist/marko.*.d.ts
+!dist/marko.internal.d.ts
+!dist/types/**/*.d.ts

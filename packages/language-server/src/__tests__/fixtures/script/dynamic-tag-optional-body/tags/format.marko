@@ -1,0 +1,5 @@
+export interface Input<T> {
+  value: T;
+  format: (value: T) => string;
+}
+<b>${input.format(input.value)}</b>

@@ -1,0 +1,5 @@
+export interface Input extends Omit<Marko.HTML.LI, "content"> {
+  content?: Marko.Body<[number]>;
+}
+<const/{ content, ...attrs }=input/>
+<li ...attrs><${content}(1)/></li>

@@ -39,6 +39,11 @@ describe("css module :global / :local", () => {
     assert.ok(!names.has("x") && !names.has("y"));
   });
 
+  it("excludes a name with an escape", () => {
+    const names = exportedNames(".icon\\:add.b {}\n");
+    assert.deepEqual([...names], ["b"]);
+  });
+
   it("still collects classes inside :not()", () => {
     const names = exportedNames(".a:not(.b) {}\n");
     assert.ok(names.has("a") && names.has("b"));

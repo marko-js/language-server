@@ -4,6 +4,17 @@
   2 |
   3 | <div onClick() {
 > 4 |   x = "Hello!";
+    |   ^^^^^^^^^^^^ x is readonly and cannot be mutated.
+  5 |
+  6 |   {
+  7 |     let x = 1;
+```
+
+### Ln 4, Col 3
+```marko
+  2 |
+  3 | <div onClick() {
+> 4 |   x = "Hello!";
     |   ^ Cannot assign to 'x' because it is a read-only property.
   5 |
   6 |   {

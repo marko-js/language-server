@@ -1,19 +1,36 @@
 exit 0
 
 dist/components/FancyButton.d.marko.ts
+dist/components/FancyButton.marko
 dist/components/split-component-input.component.d.ts
+dist/components/split-component-input.component.js
 dist/components/split-component-input.d.marko.ts
+dist/components/split-component-input.marko
 dist/components/split-local-input.component.d.ts
+dist/components/split-local-input.component.js
 dist/components/split-local-input.d.marko.ts
+dist/components/split-local-input.marko
 dist/components/split-object.component.d.ts
+dist/components/split-object.component.js
 dist/components/split-object.d.marko.ts
+dist/components/split-object.marko
 dist/components/split-own-input.component.d.ts
+dist/components/split-own-input.component.js
 dist/components/split-own-input.d.marko.ts
+dist/components/split-own-input.marko
 dist/counter.d.marko.ts
+dist/counter.marko
 dist/generic-named.d.marko.ts
+dist/generic-named.marko
 dist/generic-return.d.marko.ts
+dist/generic-return.marko
 dist/greet.d.marko.ts
+dist/greet.marko
 dist/js/js-counter.d.marko.ts
+dist/js/js-counter.marko
 dist/named-return.d.marko.ts
+dist/named-return.marko
 dist/pascal-case-tag.d.marko.ts
+dist/pascal-case-tag.marko
 dist/static.d.marko.ts
+dist/static.marko

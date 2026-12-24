@@ -1,8 +1,8 @@
 ## Diagnostics
-### Ln 1, Col 1
+### Ln 1, Col 10
 ```marko
 > 1 | import { foo } from "./missing"
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 'foo' is declared but its value is never read.
+    |          ^^^ 'foo' is declared but its value is never read.
 ```
 
 ### Ln 1, Col 21

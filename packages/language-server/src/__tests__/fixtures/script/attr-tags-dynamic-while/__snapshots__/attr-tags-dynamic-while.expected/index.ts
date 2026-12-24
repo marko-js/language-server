@@ -7,7 +7,7 @@ export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
   const $global = Marko._.any as Marko.Global;
   let i = 0;
-  const __marko_internal_tag_1 = custom;
+  const __marko_internal_tag_1 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@a"];
   });
@@ -34,7 +34,7 @@ export default Marko._.template((input: Input) => {
   });
   let done = false;
   i = 0;
-  const __marko_internal_tag_2 = custom;
+  const __marko_internal_tag_2 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@a"];
   });
@@ -63,7 +63,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a"),
   });
-  const __marko_internal_tag_3 = custom;
+  const __marko_internal_tag_3 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
     input["@a"];
   });

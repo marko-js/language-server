@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "outDir": "dist",
     "rootDir": "src",
+    "declaration": true,
     // Keeps the emit (and so the snapshots) to declarations rather than also
     // writing the compiled template output.
     "emitDeclarationOnly": true,
@@ -14,5 +15,8 @@
     // considers the project up to date and emits nothing on the next run.
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] }
+  ]
 }

@@ -22,7 +22,8 @@ const Input = Marko._.templateOf(<T,>(input: Input<T>) => {
       "value",
       __marko_internal_rendered_1,
     );
-    const __marko_internal_tag_2 = input.content;
+    void current;
+    const __marko_internal_tag_2 = Marko._.given(input.content)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)(current);
     var __marko_internal_return = Marko._.returnTag({
       value: current,

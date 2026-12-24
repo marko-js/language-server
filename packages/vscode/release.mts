@@ -14,8 +14,11 @@ const workspacePkgTmp = `${workspacePkg}.tmp`;
 await fs.rename(workspacePkg, workspacePkgTmp);
 
 try {
+  // Every release of the workspace runs this, whether or not its version changed.
+  // Open VSX stays on 3.x, which has TypeScript built in, until the TypeScript 7 extension is
+  // published there. Then add back `&& ovsx publish --skip-duplicate $dist`.
   await exec(
-    "vsce package -o $dist && vsce publish --packagePath $dist && ovsx publish $dist",
+    "vsce package -o $dist && vsce publish --skip-duplicate --packagePath $dist",
     { env: { ...process.env, dist } },
   );
 } finally {

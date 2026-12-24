@@ -1,4 +1,10 @@
-import { type Extracted, extractStyle } from "@marko/language-tools";
+import {
+  type Extracted,
+  extractStyle,
+  getStyleModuleSelectors,
+  type Node,
+  NodeType,
+} from "@marko/language-tools";
 import {
   getCSSLanguageService,
   getLESSLanguageService,
@@ -13,17 +19,17 @@ import {
   Diagnostic,
   DocumentHighlight,
   DocumentLink,
+  type DocumentSymbol,
   type InitializeParams,
   InsertReplaceEdit,
   Location,
   Range,
-  SymbolInformation,
   TextDocumentEdit,
   TextEdit,
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
-import { processDoc } from "../../utils/file";
+import { getMarkoFile, processDoc } from "../../utils/file";
 import fileSystemProvider from "../../utils/file-system";
 import resolveReference from "../../utils/resolve-url";
 import type { Plugin } from "../types";
@@ -129,6 +135,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const result: Location[] = [];
       for (const location of style.service.findReferences(
@@ -149,28 +156,14 @@ const StyleSheetService: Partial<Plugin> = {
     }
   },
   findDocumentSymbols(doc) {
-    const result: SymbolInformation[] = [];
-    for (const extracted of processStyle(doc)) {
-      for (const symbol of extracted.service.findDocumentSymbols(
-        extracted.virtualDoc,
-        extracted.parsed,
-      )) {
-        if (symbol.location.uri === doc.uri) {
-          const sourceRange = getSourceRange(extracted, symbol.location.range);
-          if (sourceRange) {
-            result.push({
-              kind: symbol.kind,
-              name: symbol.name,
-              tags: symbol.tags,
-              deprecated: symbol.deprecated,
-              containerName: symbol.containerName,
-              location: { uri: doc.uri, range: sourceRange },
-            });
-          }
-        } else {
-          result.push(symbol);
-        }
-      }
+    const result: DocumentSymbol[] = [];
+    for (const style of processStyle(doc)) {
+      result.push(
+        ...getSourceSymbols(
+          style,
+          style.service.findDocumentSymbols2(style.virtualDoc, style.parsed),
+        ),
+      );
     }
 
     return result.length ? result : undefined;
@@ -203,6 +196,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const result: DocumentHighlight[] = [];
       for (const highlight of style.service.findDocumentHighlights(
@@ -307,6 +301,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const range = style.service.prepareRename(
         style.virtualDoc,
@@ -328,7 +323,10 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedOffset = style.extracted.generatedOffsetAt(sourceOffset);
       if (generatedOffset === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
+      // The CSS service matches by name, so `:global(.a)` renames a local `.a`
+      // too: one stylesheet with both is too rare to tell them apart.
       const result = style.service.doRename(
         style.virtualDoc,
         style.virtualDoc.positionAt(generatedOffset),
@@ -414,6 +412,24 @@ const StyleSheetService: Partial<Plugin> = {
 
 export { StyleSheetService as default };
 
+/**
+ * Whether the offset is in a class or id of a `<style/styles>`, which are
+ * TypeScript's to find and rename: it knows the uses of `styles` too.
+ */
+function isModuleName(doc: TextDocument, offset: number) {
+  const { parsed } = getMarkoFile(doc);
+  let node: Node.AnyNode | undefined = parsed.nodeAt(offset);
+  while (node && node.type !== NodeType.Tag) node = node.parent;
+  if (!node?.var || node.nameText !== "style") return false;
+  for (const ranges of getStyleModuleSelectors(parsed.code, node).values()) {
+    // From the `.` or `#`, which is before the name.
+    if (ranges.some(({ start, end }) => start <= offset + 1 && offset <= end)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function processStyle(doc: TextDocument) {
   return processDoc(doc, ({ uri, version, parsed, lookup }) => {
     const result: ProcessedStyle[] = [];
@@ -497,6 +513,20 @@ function getSourceInsertReplaceEdit(
       } as InsertReplaceEdit;
     }
   }
+}
+
+function getSourceSymbols(
+  style: ProcessedStyle,
+  symbols: DocumentSymbol[],
+): DocumentSymbol[] {
+  return symbols.flatMap((symbol) => {
+    const range = getSourceRange(style, symbol.range);
+    const selectionRange = getSourceRange(style, symbol.selectionRange);
+    const children = getSourceSymbols(style, symbol.children || []);
+    return range && selectionRange
+      ? { ...symbol, range, selectionRange, children }
+      : children;
+  });
 }
 
 function getSourceRange(

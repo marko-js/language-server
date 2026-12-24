@@ -1,14 +1,10 @@
-import { Project } from "@marko/language-tools";
 import path from "path";
-import { format } from "util";
+import { format, stripVTControlCharacters } from "util";
 
-import run, { Display } from "../../run";
+import run, { type Options, resolveTypeScript } from "../../run";
 
-Project.setDefaultTypePaths({
-  internalTypesFile:
-    require.resolve("@marko/language-tools/marko.internal.d.ts"),
-  markoTypesFile: require.resolve("marko/index.d.ts"),
-});
+// The compiler adds a fix guide to its errors for coding agents.
+process.env.MARKO_AGENT_FIX_GUIDE = "0";
 
 export interface Build {
   code: number;
@@ -16,27 +12,40 @@ export interface Build {
   messages: string[];
 }
 
-/** Each TypeScript mtc builds with, and how to build a project in `dir`. */
-export const builds = [{ name: "typescript", build }];
+/**
+ * Each TypeScript mtc builds with, and how to build a project in `dir` (or
+ * run mtc in it with other arguments). Each builds every fixture to the same
+ * snapshots.
+ */
+export const builds = ["typescript-7", "tsrs"].map((id) => {
+  const ts = resolveTypeScript(
+    path.dirname(require.resolve(`${id}/package.json`)),
+    __dirname,
+  )!;
+  return {
+    name: ts.name,
+    ts,
+    build: (dir: string, ...args: string[]) =>
+      build(dir, { args, typescript: ts.dir }),
+  };
+});
 
-async function build(dir: string, project: string): Promise<Build> {
+async function build(dir: string, opts: Options): Promise<Build> {
   const messages: string[] = [];
-  const { log } = console;
-  const { exitCode } = process;
-  console.log = (...args: unknown[]) => {
-    // Paths in `dir`, as mtc writes a file's and TypeScript a module's it
-    // resolved (eg an untyped package's): absolute, or from the cwd.
-    const message = format(...args)
-      .replaceAll(`${dir}${path.sep}`, "")
-      .replaceAll(`${path.relative(process.cwd(), dir)}${path.sep}`, "")
-      .trim();
-    if (message) messages.push(message);
+  const { error, warn } = console;
+  console.error = console.warn = (...args: unknown[]) => {
+    messages.push(
+      stripVTControlCharacters(format(...args))
+        .replaceAll(`${dir}${path.sep}`, "")
+        .replaceAll(`${path.relative(process.cwd(), dir)}${path.sep}`, "")
+        .replace(/^\n+/, ""),
+    );
   };
   try {
-    run({ project, display: Display.condensed });
-    return { code: Number(process.exitCode ?? 0), messages: messages.sort() };
+    const code = await run(opts);
+    return { code, messages: messages.sort() };
   } finally {
-    console.log = log;
-    process.exitCode = exitCode;
+    console.error = error;
+    console.warn = warn;
   }
 }

@@ -73,7 +73,18 @@ export default Marko._.template((input: Input) => {
           ];
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { a, b, c, d, e, f, g, h, i, j };
+              readonly [Marko._.scope] = {
+                a: a,
+                b: b,
+                c: c,
+                d: d,
+                e: e,
+                f: f,
+                g: g,
+                h: h,
+                i: i,
+                j: j,
+              };
               declare return: Return;
               constructor(_?: Return) {}
             })();

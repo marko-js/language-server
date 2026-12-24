@@ -1,0 +1,4 @@
+export interface Input {
+  tab: Marko.AttrTag<{ label: string; content: Marko.Body<[number]> }>;
+}
+<for|tab, i| of=input.tab><b>${tab.label}</b><${tab.content}(i)/></for>

@@ -1,22 +1,30 @@
 import "./utils/project-defaults";
 
 import { Project } from "@marko/language-tools";
+import path from "path";
 import { inspect, isDeepStrictEqual } from "util";
 import {
+  type CancellationToken,
   createConnection,
   type DefinitionLink,
+  type DefinitionParams,
   Diagnostic,
   DidChangeWatchedFilesNotification,
-  FileChangeType,
+  type Disposable,
   ProposedFeatures,
+  type TextDocumentIdentifier,
 } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import { URI } from "vscode-uri";
 
 import { getCapabilities } from "./capabilities";
 import service from "./service";
 import { clearConfigCacheOnChange } from "./service/marko/format";
+import type { Handler } from "./service/types";
 import { clearMarkoCacheForFile } from "./utils/file";
+import { createProjectWatches, reportFileChanges } from "./utils/file-changes";
 import setupMessages from "./utils/messages";
+import { notifyTemplatesChanged } from "./utils/templates-changed";
 import * as documents from "./utils/text-documents";
 import * as workspace from "./utils/workspace";
 
@@ -32,16 +40,15 @@ const connection = createConnection(ProposedFeatures.all);
 const prevDiags = new WeakMap<TextDocument, Diagnostic[]>();
 let diagnosticTimeout: ReturnType<typeof setTimeout> | undefined;
 let canRegisterFileWatchers = false;
+let relativePatterns = false;
+const projectWatches = createProjectWatches();
+let registration: Promise<Disposable> | undefined;
+let watched = new Set<string>();
 
-// On-disk changes to these files affect Marko intellisense (imported
-// components, TS modules, styles, tag definitions, tsconfigs and the configs
-// they extend, and dependency manifests), as do tag directories moved or
-// deleted as a whole, and formatting (prettier and editorconfig configs).
-// VS Code's client watches most via `synchronize.fileEvents`, but other
-// clients (e.g. Zed) only send `didChangeWatchedFiles` for watchers the server
-// registers itself — so register them to keep caches in sync everywhere.
+// Files whose changes on disk affect Marko intellisense. Registered here,
+// as some clients (eg Zed) only watch what the server asks for.
 const WATCHED_FILES_GLOBS = [
-  "**/{*.ts,*.mts,*.cts,*.js,*.mjs,*.cjs,*.marko,*.module.css,*.module.scss,*.module.less,marko.json,marko-tag.json,tsconfig.json,tsconfig.*.json,jsconfig.json,package.json,package-lock.json,pnpm-lock.yaml,yarn.lock,.prettierrc,.prettierrc.*,prettier.config.*,.editorconfig,package.yaml}",
+  "**/{*.ts,*.mts,*.cts,*.js,*.mjs,*.cjs,*.marko,marko.json,marko-tag.json,*.marko-tag.json,tsconfig.json,tsconfig.*.json,jsconfig.json,package.json,package-lock.json,npm-shrinkwrap.json,pnpm-lock.yaml,yarn.lock,bun.lock,bun.lockb,.prettierrc,.prettierrc.*,prettier.config.*,.editorconfig,package.yaml}",
   // Directories have no extension to match: a tags directory, and the two
   // levels beneath it that Marko discovers tags in (a tag's own directory, or
   // a directory grouping tags), are reported alone when moved or deleted.
@@ -49,11 +56,6 @@ const WATCHED_FILES_GLOBS = [
   "**/{tags,components}/*",
   "**/{tags,components}/*/*",
 ];
-
-// Changes to these files can alter a project's setup or which tags its
-// templates find, so they clear the caches whatever the change.
-const projectFileReg =
-  /[\\/](?:(?:marko|package|tsconfig(?:\.[^\\/]+)?|jsconfig|package-lock|(?:[^\\/]+\.)?marko-tag)\.json|pnpm-lock\.yaml|yarn\.lock)$/;
 
 console.log = (...args: unknown[]) => {
   connection.console.log(args.map((v) => inspect(v)).join(" "));
@@ -68,16 +70,16 @@ connection.onInitialize(async (params) => {
   canRegisterFileWatchers = Boolean(
     params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration,
   );
+  relativePatterns =
+    !!params.capabilities.workspace?.didChangeWatchedFiles
+      ?.relativePatternSupport;
   setupMessages(connection);
   await service.initialize(params);
 
-  return { capabilities: getCapabilities() };
+  return { capabilities: getCapabilities(params) };
 });
 
 connection.onInitialized(() => {
-  // Ask spec-compliant clients that don't watch files on the server's behalf
-  // (e.g. Zed) to notify us of on-disk changes to Marko-relevant files. VS Code
-  // already watches these via its client-side `synchronize.fileEvents`.
   if (canRegisterFileWatchers) {
     void connection.client.register(DidChangeWatchedFilesNotification.type, {
       watchers: WATCHED_FILES_GLOBS.map((globPattern) => ({ globPattern })),
@@ -90,6 +92,7 @@ workspace.onConfigChange(validateDocs);
 
 connection.onDidOpenTextDocument(async (params) => {
   documents.doOpen(params);
+  updateProjectWatches();
 
   const doc = documents.get(params.textDocument.uri);
   if (doc) {
@@ -102,20 +105,16 @@ connection.onDidOpenTextDocument(async (params) => {
   }
 });
 connection.onDidChangeTextDocument(documents.doChange);
-connection.onDidCloseTextDocument(documents.doClose);
+connection.onDidCloseTextDocument((params) => {
+  documents.doClose(params);
+  updateProjectWatches();
+});
 connection.onDidChangeWatchedFiles((params) => {
-  // Files coming or going can change a project's files or a template's tags;
-  // an edit to any other file is seen by its content or modified time.
-  if (
-    params.changes.some(
-      ({ uri, type }) =>
-        type !== FileChangeType.Changed || projectFileReg.test(uri),
-    )
-  ) {
-    Project.clearCaches();
-  }
+  reportFileChanges(params.changes, projectWatches.installs);
+  updateProjectWatches();
   clearConfigCacheOnChange(params.changes);
   documents.doChangeWatchedFiles(params);
+  notifyTemplatesChanged(params);
 });
 
 documents.onFileChange((changeDoc) => {
@@ -123,151 +122,84 @@ documents.onFileChange((changeDoc) => {
   queueDiagnostic();
 });
 
-connection.onCompletion(async (params, cancel) => {
-  return (
-    (await service.doComplete(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
+connection.onCompletion(forDoc(service.doComplete));
 connection.onCompletionResolve(async (item, cancel) => {
   return (await service.doCompletionResolve(item, cancel)) || item;
 });
-
-connection.onDefinition(async (params, cancel) => {
-  return (
-    ((await service.findDefinition(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) as DefinitionLink[]) || null
-  );
-});
-
-connection.onReferences(async (params, cancel) => {
-  return (
-    (await service.findReferences(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onDocumentLinks(async (params, cancel) => {
-  return (
-    (await service.findDocumentLinks(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onDocumentSymbol(async (params, cancel) => {
-  return (
-    (await service.findDocumentSymbols(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onDocumentHighlight(async (params, cancel) => {
-  return (
-    (await service.findDocumentHighlights(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onDocumentColor(async (params, cancel) => {
-  return (
-    (await service.findDocumentColors(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || []
-  );
-});
-
-connection.onColorPresentation(async (params, cancel) => {
-  return (
-    (await service.getColorPresentations(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || []
-  );
-});
-
-connection.onHover(async (params, cancel) => {
-  return (
-    (await service.doHover(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onPrepareRename(async (params, cancel) => {
-  return (
-    (await service.prepareRename(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onRenameRequest(async (params, cancel) => {
-  return (
-    (await service.doRename(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
-connection.onCodeAction(async (params, cancel) => {
-  return (
-    (await service.doCodeActions(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
-
+connection.onDefinition(
+  forDoc(service.findDefinition as Handler<DefinitionParams, DefinitionLink[]>),
+);
+connection.onReferences(forDoc(service.findReferences));
+connection.onDocumentLinks(forDoc(service.findDocumentLinks));
+connection.onDocumentSymbol(forDoc(service.findDocumentSymbols));
+connection.onDocumentHighlight(forDoc(service.findDocumentHighlights));
+connection.onDocumentColor(listForDoc(service.findDocumentColors));
+connection.onColorPresentation(listForDoc(service.getColorPresentations));
+connection.onHover(forDoc(service.doHover));
+connection.onPrepareRename(forDoc(service.prepareRename));
+connection.onRenameRequest(forDoc(service.doRename));
+connection.onCodeAction(forDoc(service.doCodeActions));
 connection.onCodeActionResolve(async (action, cancel) => {
   return (await service.doCodeActionResolve(action, cancel)) || action;
 });
-
-connection.onDocumentFormatting(async (params, cancel) => {
-  return (
-    (await service.format(
-      documents.get(params.textDocument.uri)!,
-      params,
-      cancel,
-    )) || null
-  );
-});
+connection.onDocumentFormatting(forDoc(service.format));
 
 for (const command in service.commands) {
   connection.onRequest(command, service.commands[command]);
 }
 
+/**
+ * Answers a request about a document, with `null` where there is no answer or
+ * no document: clients can ask about one just closed or deleted.
+ */
+function forDoc<P extends { textDocument: TextDocumentIdentifier }, R>(
+  handler: Handler<P, R>,
+) {
+  return async (params: P, cancel: CancellationToken) => {
+    const doc = documents.get(params.textDocument.uri);
+    return (doc && (await handler(doc, params, cancel))) || null;
+  };
+}
+
+/** `forDoc`, for a request which has to be answered with a list. */
+function listForDoc<P extends { textDocument: TextDocumentIdentifier }, R>(
+  handler: Handler<P, R[]>,
+) {
+  const answer = forDoc(handler);
+  return async (params: P, cancel: CancellationToken) =>
+    (await answer(params, cancel)) || [];
+}
+
+function updateProjectWatches() {
+  if (!canRegisterFileWatchers) return;
+  const files = projectWatches.update(documents.getAllOpen());
+  if (!files || isDeepStrictEqual(files, watched)) return;
+  watched = files;
+  const prior = registration;
+  registration = files.size
+    ? connection.client.register(DidChangeWatchedFilesNotification.type, {
+        watchers: Array.from(files, (file) => ({
+          globPattern: relativePatterns
+            ? {
+                baseUri: URI.file(path.dirname(file)).toString(),
+                pattern: literalGlob(path.basename(file)),
+              }
+            : literalGlob(file.split(path.sep).join("/")),
+        })),
+      })
+    : undefined;
+  if (prior)
+    void Promise.all([prior, registration]).then(([old]) => old.dispose());
+}
+
+function literalGlob(file: string) {
+  return file.replace(/[?*{}[\]]/g, "[$&]");
+}
+
 function validateDocs() {
   queueDiagnostic();
   Project.clearCaches();
+  updateProjectWatches();
 }
 
 function queueDiagnostic() {

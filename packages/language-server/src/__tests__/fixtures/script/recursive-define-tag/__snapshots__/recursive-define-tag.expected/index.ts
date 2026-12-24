@@ -22,7 +22,7 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
             // ^?
             { children },
           ) => {
-            const __marko_internal_tag_2 = Section;
+            const __marko_internal_tag_2 = Marko._.given(Section)[0];
             Marko._.renderDynamicTag(__marko_internal_tag_2)({
               children: children,
             });
@@ -37,7 +37,7 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
         of: input.value,
       },
       (help) => {
-        const __marko_internal_tag_3 = Section;
+        const __marko_internal_tag_3 = Marko._.given(Section)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_3)({
           ...help,
         });

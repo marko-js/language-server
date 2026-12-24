@@ -1,5 +1,5 @@
-import type { TagDefinition } from "@marko/compiler/babel-utils";
+import type { Tag } from "@marko/compiler/project";
 
-export function isHTML(tag: TagDefinition | undefined) {
-  return tag ? !(tag.types || tag.template || tag.renderer) && tag.html : false;
+export function isHTML(tag: Tag | undefined) {
+  return tag ? tag.native && !tag.types : false;
 }

@@ -1,0 +1,15 @@
+export type Value<Multi extends boolean> = Multi extends true ? { value: string[] } : { value: string };
+export interface Input<Name extends "a" | "button", Multi extends boolean> {
+  as?: Name;
+  field?: Marko.Template<Value<Multi>>;
+  value: Value<Multi>;
+}
+
+// The names' constraints are what they are checked by, given or not.
+<${input.as} title="a"/>
+<${input.as} title=1/>
+<${input.as || "a"} title="a">text</>
+<${input.as} title="a">text</>
+
+// An input that depends on one takes a value of the same type.
+<${input.field} ...input.value/>

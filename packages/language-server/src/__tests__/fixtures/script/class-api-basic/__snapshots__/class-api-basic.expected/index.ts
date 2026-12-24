@@ -101,12 +101,12 @@ const Input: Marko.Template<Input, void> & { Component: typeof Component } =
         Marko._.renderNativeTag("div")({
           class: Marko._.interpolated`container`,
           [Marko._.content]: (() => {
-            const __marko_internal_tag_1 = input.renderBody;
+            const __marko_internal_tag_1 = Marko._.given(input.renderBody)[0];
             Marko._.renderDynamicTag(__marko_internal_tag_1)({});
             return Marko._.voidBody;
           })(),
         });
-        const __marko_internal_tag_2 = FancyButton;
+        const __marko_internal_tag_2 = Marko._.namedOrContent(FancyButton)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_2)({
           something: true,
           [Marko._.contentFor(__marko_internal_tag_2)]: (() => {
@@ -128,9 +128,11 @@ const Input: Marko.Template<Input, void> & { Component: typeof Component } =
             return Marko._.voidBody;
           })(),
         });
-        const __marko_internal_tag_3 = Missing;
+        const __marko_internal_tag_3 = Marko._.given(Missing)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_3)({});
-        const __marko_internal_tag_4 = Marko._.interpolated`complex-missing`;
+        const __marko_internal_tag_4 = Marko._.given(
+          Marko._.interpolated`complex-missing`,
+        )[0];
         Marko._.renderDynamicTag(__marko_internal_tag_4)({});
         return Marko._.voidBody;
       })(),

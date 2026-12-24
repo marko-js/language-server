@@ -1,4 +1,19 @@
-import type { Range } from "../parser";
+import { type Node, NodeType, type Range } from "../parser";
+
+/** The class and id selectors of a `<style/styles>` tag: what `styles` has. */
+export function getStyleModuleSelectors(code: string, tag: Node.Tag) {
+  const result = new Map<string, Range[]>();
+  for (const child of tag.body || []) {
+    if (child.type !== NodeType.Text) continue;
+    for (const [name, ranges] of findStyleSelectors(
+      code.slice(child.start, child.end),
+      child.start,
+    )) {
+      result.set(name, [...(result.get(name) || []), ...ranges]);
+    }
+  }
+  return result;
+}
 
 /**
  * Collect class (`.name`) and id (`#name`) selectors, mapping each unique name
@@ -80,9 +95,15 @@ export function findStyleSelectors(
       const start = i + 1;
       if (isNameStart(code[start])) {
         let end = start + 1;
-        while (end < len && isNameChar(code[end])) end++;
-        // Ignore dynamically interpolated names like `.icon-#{$name}`.
-        if (!(isInterpolationStart(code[end]) && code[end + 1] === "{")) {
+        while (end < len && (isNameChar(code[end]) || code[end] === "\\")) {
+          end += code[end] === "\\" ? 2 : 1;
+        }
+        // Ignore names that are not as written: dynamically interpolated ones
+        // like `.icon-#{$name}`, and those with an escape.
+        if (
+          !code.slice(start, end).includes("\\") &&
+          !(isInterpolationStart(code[end]) && code[end + 1] === "{")
+        ) {
           const global = parenStack.length
             ? parenStack[parenStack.length - 1]
             : bareGlobal;

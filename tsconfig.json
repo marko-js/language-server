@@ -1,10 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/language-tools" },
-    { "path": "./packages/language-server" },
-    { "path": "./packages/ts-plugin" },
-    { "path": "./packages/type-check" },
-    { "path": "./packages/vscode" }
+    {
+      "path": "./packages/language-tools"
+    },
+    {
+      "path": "./packages/language-server"
+    },
+    {
+      "path": "./packages/type-check"
+    },
+    {
+      "path": "./packages/vscode"
+    }
   ]
 }

@@ -8,6 +8,15 @@
   4 |
 ```
 
+### Ln 3, Col 13
+```marko
+  1 | static const count = 1;
+  2 |
+> 3 | <div>${count; count}</div>
+    |             ^ ',' expected.
+  4 |
+```
+
 ### Ln 3, Col 15
 ```marko
   1 | static const count = 1;

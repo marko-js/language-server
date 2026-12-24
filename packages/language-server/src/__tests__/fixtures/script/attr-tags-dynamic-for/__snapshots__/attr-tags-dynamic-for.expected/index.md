@@ -77,7 +77,7 @@
   50 |
   51 | <effect() {
 > 52 |   hoistedFromForOf;
-     |   ^ const hoistedFromForOf: (() => 1 | 3 | 2) & Iterable<1 | 3 | 2>
+     |   ^ const hoistedFromForOf: (() => 1 | 2 | 3) & Iterable<1 | 2 | 3>
   53 | //^?
   54 | }/>
   55 |
@@ -210,6 +210,31 @@
   120 |
 ```
 
+### Ln 2, Col 3
+```marko
+  1 | <${custom}>
+> 2 |   <for>
+    |   ^^^^^
+> 3 |     <@a/>
+    | ^^^^^^^^^
+> 4 |   </for>
+    | ^^^^^^^^^ The [`<for>` tag](https://markojs.com/docs/reference/core-tag#for) requires an `of=`, `in=`, `to=`, or `until=` attribute.
+  5 | </>
+  6 |
+  7 | <let/list=[{
+```
+
+### Ln 22, Col 21
+```marko
+  20 |
+  21 | <${custom}>
+> 22 |   <for|item, index, all| of=list>
+     |                     ^^^ The [`<for>` tag](https://markojs.com/docs/reference/core-tag#for) only provides `|item, index|` with `of=`, so this parameter is never supplied.
+  23 |     <@a>
+  24 |       ${item} ${index} ${all}
+  25 | //      ^?      ^?       ^?
+```
+
 ### Ln 1, Col 4
 ```marko
 > 1 | <${custom}>
@@ -223,7 +248,7 @@
 ```marko
   1 | <${custom}>
 > 2 |   <for>
-    |    ^^^ Argument of type '{}' is not assignable to parameter of type '{ of: false | void | Iterable<unknown> | null; } | { in: false | void | object | null; } | { to: number; from?: number | undefined; step?: number | undefined; } | { until: number; from?: number | undefined; step?: number | undefined; }'.
+    |    ^^^ Argument of type '{}' is not assignable to parameter of type '{ of: void | false | Iterable<unknown> | null; } | { in: void | false | object | null; } | { to: number; from?: number | undefined; step?: number | undefined; } | { until: number; from?: number | undefined; step?: number | undefined; }'.
   3 |     <@a/>
   4 |   </for>
   5 | </>

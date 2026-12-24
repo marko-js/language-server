@@ -21,16 +21,16 @@ const Input = Marko._.templateOf(
     const out = Marko._.any as Marko.Out;
     const $signal = Marko._.any as AbortSignal;
     const $global = Marko._.any as Marko.Global;
-    const __marko_internal_tag_1 = input.as;
+    const __marko_internal_tag_1 = Marko._.given(input.as)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_1)({
       class: "x",
       onClick() {},
     });
-    const __marko_internal_tag_2 = input.as;
+    const __marko_internal_tag_2 = Marko._.given(input.as)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)({
       class: 1,
     });
-    const __marko_internal_tag_3 = input.as;
+    const __marko_internal_tag_3 = Marko._.given(input.as)[0];
     Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
       input["@item"];
     });
@@ -42,7 +42,7 @@ const Input = Marko._.templateOf(
         },
       },
     );
-    const __marko_internal_tag_4 = input.as;
+    const __marko_internal_tag_4 = Marko._.given(input.as)[0];
     Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
       input["@item"];
       input["@item"];
@@ -63,7 +63,7 @@ const Input = Marko._.templateOf(
         },
       ],
     });
-    const __marko_internal_tag_5 = input.as;
+    const __marko_internal_tag_5 = Marko._.given(input.as)[0];
     Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
       input["@item"];
     });
@@ -83,7 +83,7 @@ const Input = Marko._.templateOf(
       ],
       ...Marko._.givenAttrTags("item"),
     });
-    const __marko_internal_tag_6 = input.as;
+    const __marko_internal_tag_6 = Marko._.given(input.as)[0];
     Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
       input["@item"];
     });
@@ -110,21 +110,21 @@ const Input = Marko._.templateOf(
       ],
       ...Marko._.givenAttrTags("item"),
     });
-    const __marko_internal_tag_7 = input.as;
+    const __marko_internal_tag_7 = Marko._.givenOrContent(input.as)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_7)({
       class: ["a", "b"],
       title: "x",
       [Marko._.contentFor(__marko_internal_tag_7)]: Marko._.voidBody,
     });
-    const __marko_internal_tag_8 = input.link;
+    const __marko_internal_tag_8 = Marko._.given(input.link)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_8)({
       class: "x",
     });
-    const __marko_internal_tag_9 = input.link;
+    const __marko_internal_tag_9 = Marko._.given(input.link)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_9)({
       href: "/",
     });
-    const __marko_internal_tag_10 = input.as || "div";
+    const __marko_internal_tag_10 = Marko._.given(input.as || "div")[0];
     Marko._.renderDynamicTag(__marko_internal_tag_10)({
       class: "x",
     });
@@ -137,11 +137,11 @@ const Input = Marko._.templateOf(
     Marko._.renderNativeTag("button")({
       href: "/",
     });
-    const __marko_internal_tag_11 = anyTag;
+    const __marko_internal_tag_11 = Marko._.given(anyTag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_11)({
       class: 1,
     });
-    const __marko_internal_tag_12 = linkTag;
+    const __marko_internal_tag_12 = Marko._.given(linkTag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_12)({
       href: "/",
     });

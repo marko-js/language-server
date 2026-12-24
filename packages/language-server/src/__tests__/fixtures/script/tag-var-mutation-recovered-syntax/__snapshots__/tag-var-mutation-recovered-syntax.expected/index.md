@@ -21,6 +21,28 @@
   9 | }>Save</button>
 ```
 
+### Ln 6, Col 16
+```marko
+  4 | <let/x=1/>
+  5 | <button onClick() {
+> 6 |   tion update(y: number) {
+    |                ^ ',' expected.
+  7 |     x = y;
+  8 |   }
+  9 | }>Save</button>
+```
+
+### Ln 6, Col 26
+```marko
+  4 | <let/x=1/>
+  5 | <button onClick() {
+> 6 |   tion update(y: number) {
+    |                          ^ ';' expected.
+  7 |     x = y;
+  8 |   }
+  9 | }>Save</button>
+```
+
 ### Ln 6, Col 3
 ```marko
   4 | <let/x=1/>

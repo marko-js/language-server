@@ -25,13 +25,11 @@
   3 |
 > 4 | <child value:parseInt:=b/>
     |               ^ function parseInt(string: string, radix?: number): number
----
-Converts a string to an integer.  
+Converts a string to an integer.
 
-*@param* `string` — A string to convert into a number.  
+*@param* `string` — A string to convert into a number.
 
-*@param* `radix`  
-A value between 2 and 36 that specifies the base of the number in `string`.
+*@param* `radix` — A value between 2 and 36 that specifies the base of the number in `string`.
 If this argument is not supplied, strings with a prefix of '0x' are considered hexadecimal.
 All other strings are considered decimal.
   5 | //      ^?    ^?       ^?
@@ -45,6 +43,12 @@ All other strings are considered decimal.
   3 |
 > 4 | <child value:parseInt:=b/>
     |                        ^ const b: number
+```
+
+---
+
+```typescript
+(property) b: number
   5 | //      ^?    ^?       ^?
   6 |
   7 | <child value:Boolean:=b/>
@@ -65,8 +69,7 @@ All other strings are considered decimal.
   5 | //      ^?    ^?       ^?
   6 |
 > 7 | <child value:Boolean:=b/>
-    |               ^ var Boolean: BooleanConstructor
-<string>(value?: string | undefined) => boolean
+    |               ^ var Boolean: <string>(value?: string | undefined) => boolean
   8 | //      ^?    ^?      ^?
   9 |
 ```
@@ -77,6 +80,12 @@ All other strings are considered decimal.
   6 |
 > 7 | <child value:Boolean:=b/>
     |                       ^ const b: number
+```
+
+---
+
+```typescript
+(property) b: number
   8 | //      ^?    ^?      ^?
   9 |
 ```

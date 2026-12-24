@@ -1,0 +1,22 @@
+// A <define> with params takes arguments, then its content and attribute tags.
+<define/Pair|a: number, b: string|>
+  ${a} ${b}
+</define>
+<Pair(1, "b")/>
+<Pair("a", "b")/>
+<Pair(1)/>
+
+<define/Row|index: number, input: { cell: Marko.AttrTag<{ size?: number, content: Marko.Body }> }|>
+  ${index} <${input.cell}/>
+</define>
+<Row(1)>
+  <@cell size=1>One</@cell>
+</Row>
+<Row(1)>
+  <@cell size="a">One</@cell>
+</Row>
+
+<define/Greet|name: string|>Hi ${name}</define>
+<Greet("Sam")></Greet>
+<Greet(1)></Greet>
+<Greet()>Hello</Greet>

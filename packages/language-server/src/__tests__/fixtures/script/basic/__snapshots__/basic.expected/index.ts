@@ -20,7 +20,7 @@ const Input = Marko._.templateOf(<T extends string>(input: Input<T>) => {
         [input.name];
         return () => {
           return new (class MarkoReturn<Return = void> {
-            readonly [Marko._.scope] = { x };
+            readonly [Marko._.scope] = { x: x };
             declare return: Return;
             constructor(_?: Return) {}
           })();

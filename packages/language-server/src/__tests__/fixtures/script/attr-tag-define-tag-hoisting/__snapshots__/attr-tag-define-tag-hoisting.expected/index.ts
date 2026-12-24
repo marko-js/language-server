@@ -10,12 +10,12 @@ export default Marko._.template((input: Input) => {
       [Marko._.contentFor(__marko_internal_module_1)]: (input: {
         section: Marko.AttrTag<{ content: Marko.Body }>;
       }) => {
-        const __marko_internal_tag_2 = input.section;
+        const __marko_internal_tag_2 = Marko._.given(input.section)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_2)({});
         return Marko._.voidReturn;
       },
     });
-    const __marko_internal_tag_3 = Foo;
+    const __marko_internal_tag_3 = Marko._.given(Foo)[0];
     Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
       input["@section"];
       input["@section"];
@@ -38,7 +38,7 @@ export default Marko._.template((input: Input) => {
                 });
               return () => {
                 return new (class MarkoReturn<Return = void> {
-                  readonly [Marko._.scope] = { nested };
+                  readonly [Marko._.scope] = { nested: nested };
                   declare return: Return;
                   constructor(_?: Return) {}
                 })();

@@ -16,7 +16,7 @@ const Input: Marko.Template<Input, void> & { Component: typeof Component } =
     Marko._.renderNativeTag("div")({
       title: input.content,
       [Marko._.content]: (() => {
-        const __marko_internal_tag_1 = input.renderBody;
+        const __marko_internal_tag_1 = Marko._.given(input.renderBody)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_1)({});
         return Marko._.voidBody;
       })(),

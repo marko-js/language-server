@@ -1,5 +1,6 @@
 import { type Node, NodeType } from "@marko/language-tools";
 import type { DocumentLink } from "vscode-languageserver";
+import { URI } from "vscode-uri";
 
 import { type MarkoFile, processDoc } from "../../utils/file";
 import resolveUrl from "../../utils/resolve-url";
@@ -72,7 +73,7 @@ function extractDocumentLinks({
       const match = importTagReg.exec(value);
       if (match) {
         const [{ length }, , tagName] = match;
-        const tagDef = lookup.getTag(tagName);
+        const tagDef = lookup.get(tagName);
         const fileForTag = tagDef && (tagDef.template || tagDef.renderer);
 
         if (fileForTag) {
@@ -81,7 +82,7 @@ function extractDocumentLinks({
               start: node.start + match.index,
               end: node.start + match.index + length,
             }),
-            target: fileForTag,
+            target: URI.file(fileForTag).toString(),
           });
         }
       }

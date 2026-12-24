@@ -3,4 +3,5 @@ exit 0
 dist/consumer.d.marko.ts
 dist/own-emitted.d.marko.ts
 dist/own-typed.d.marko
+dist/own-typed.d.marko.ts
 dist/own.d.marko

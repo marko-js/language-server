@@ -21,9 +21,8 @@ export interface Input {
 <${input.plain}/>
 <${input.plain} bogus=1/>
 
-// A <define> with attributes is such a body too. (Its attributes are not
-// checked in this fixture, which is typed with Marko 5: its body is `content`,
-// not the `renderBody` read here. They are checked in a Marko 6 project.)
+// A <define> with attributes is such a body too, by `content` also where
+// Marko 5's types have a body as `renderBody`, as in this fixture.
 <define/Card|{ heading, size }: { heading: string; size?: number }|>
   ${heading} ${size}
 </define>

@@ -5,7 +5,7 @@ export default Marko._.template((input: Input) => {
   const hoistedFromStaticMember = Marko._.hoist(
     () => __marko_internal_hoist__hoistedFromStaticMember,
   );
-  const __marko_internal_tag_1 = custom;
+  const __marko_internal_tag_1 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@b"];
     input["@b"];
@@ -32,7 +32,9 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { hoistedFromStaticMember };
+              readonly [Marko._.scope] = {
+                hoistedFromStaticMember: hoistedFromStaticMember,
+              };
               declare return: Return;
               constructor(_?: Return) {}
             })();

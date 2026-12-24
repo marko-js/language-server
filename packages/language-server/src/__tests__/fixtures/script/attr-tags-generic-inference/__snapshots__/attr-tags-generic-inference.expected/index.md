@@ -203,7 +203,7 @@
   55 |   <for|id| of=ids>
   56 |     <@option value=id/>
 > 57 |     <@note size="tiny"/>
-     |            ^^^^ Type '"tiny"' is not assignable to type '"small" | "large" | undefined'.
+     |            ^^^^ Type '"tiny"' is not assignable to type '"large" | "small" | undefined'.
   58 |   </for>
   59 |   ${v}
   60 | //  ^?
