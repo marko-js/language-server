@@ -183,10 +183,10 @@ export class ScriptParser {
   }
 
   static(node: Node.Static): t.Statement[] | undefined {
-    const start = node.start + "static ".length;
+    const { start } = node.value;
     const statements =
       this.#cache.get(start) ??
-      this.#statementsAt(start, this.#parsed.read({ start, end: node.end }));
+      this.#statementsAt(start, this.#parsed.read(node.value));
     if (statements) {
       return statements as t.Statement[];
     }
