@@ -35,7 +35,6 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
       label: "Go",
     });
     const __marko_internal_tag_5 = Marko._.fallbackTemplate(
-      // @ts-ignore
       ShinyButton,
       __marko_internal_module_2().default,
     );

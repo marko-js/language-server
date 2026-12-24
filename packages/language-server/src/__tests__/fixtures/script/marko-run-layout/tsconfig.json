@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["**/*"],
+  "include": ["**/*", ".marko-run/*"],
   "exclude": ["**/__snapshots__"]
 }

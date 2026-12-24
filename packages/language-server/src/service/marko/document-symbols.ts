@@ -34,7 +34,7 @@ function extractDocumentSymbols({
               : node.nameText) || "<${...}>",
           kind:
             (node.nameText &&
-              isHTML(lookup.getTag(node.nameText)) &&
+              isHTML(lookup.get(node.nameText)) &&
               SymbolKind.Property) ||
             SymbolKind.Class,
           location: {

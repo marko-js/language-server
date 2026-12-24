@@ -4,7 +4,7 @@
   1 | import styles from "./styles.module.css";
   2 |
 > 3 | <main id=styles.main class=styles.primaryButton>
-    |                                   ^ (property) "primaryButton": string
+    |                                   ^ (property) primaryButton: string
   4 | //                                ^?
   5 |   <div class=styles.button/>
   6 | //                  ^?
@@ -15,7 +15,7 @@
   3 | <main id=styles.main class=styles.primaryButton>
   4 | //                                ^?
 > 5 |   <div class=styles.button/>
-    |                     ^ (property) "button": string
+    |                     ^ (property) button: string
   6 | //                  ^?
   7 |   <span class=styles.label/>
   8 | //                   ^?
@@ -26,7 +26,7 @@
    5 |   <div class=styles.button/>
    6 | //                  ^?
 >  7 |   <span class=styles.label/>
-     |                      ^ (property) "label": string
+     |                      ^ (property) label: string
    8 | //                   ^?
    9 |   <span class=styles.notDefined/>
   10 | </main>
@@ -38,7 +38,7 @@
    7 |   <span class=styles.label/>
    8 | //                   ^?
 >  9 |   <span class=styles.notDefined/>
-     |                      ^^^^^^^^^^ Property 'notDefined' does not exist on type '{ button: string; primaryButton: string; label: string; main: string; }'.
+     |                      ^^^^^^^^^^ Property 'notDefined' does not exist on type '{ button: string; primaryButton: string; label: string; main: string; } & { button: string; }'.
   10 | </main>
   11 |
 ```

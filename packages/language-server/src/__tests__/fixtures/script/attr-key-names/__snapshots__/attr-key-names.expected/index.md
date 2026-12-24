@@ -113,7 +113,7 @@
    8 | </key-tag>
    9 | <key-tag bogus-key=1/>
 > 10 | <key-tag bogus=1/>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input'.
   11 | <key-tag default="x"/>
   12 | <key-tag>
   13 |   <@itme label="z"/>

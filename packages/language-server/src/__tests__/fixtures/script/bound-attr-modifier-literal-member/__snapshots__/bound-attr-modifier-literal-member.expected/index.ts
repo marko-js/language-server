@@ -12,10 +12,7 @@ export default Marko._.template((input: Input) => {
       value: a.b,
       valueChange:
         a.bChange &&
-        ((
-          // @ts-ignore
-          _,
-        ) => {
+        ((_) => {
           a.bChange(parseInt(_));
         }),
     });
@@ -25,10 +22,7 @@ export default Marko._.template((input: Input) => {
         value: a.b,
         valueChange:
           a.bChange &&
-          ((
-            // @ts-ignore
-            _,
-          ) => {
+          ((_) => {
             a.bChange(Boolean(_));
           }),
       },

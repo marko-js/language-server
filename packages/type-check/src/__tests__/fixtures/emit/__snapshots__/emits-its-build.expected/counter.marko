@@ -1,0 +1,11 @@
+class {
+  onCreate(input) {
+    this.count = input.start;
+  }
+  increment() {
+    this.count++;
+  }
+}
+<button on-click("increment")>
+  ${input.start}
+</button>

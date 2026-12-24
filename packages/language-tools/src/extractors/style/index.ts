@@ -1,11 +1,11 @@
-import type { TaglibLookup } from "@marko/compiler/babel-utils";
+import type { Lookup } from "@marko/compiler/project";
 
 import { type Node, NodeType, type Parsed } from "../../parser";
 import { type Extracted, Extractor } from "../../util/extractor";
 
 export interface ExtractStyleOptions {
   parsed: Parsed;
-  lookup: TaglibLookup;
+  lookup: Lookup;
 }
 
 /**
@@ -87,7 +87,7 @@ export function extractStyle(opts: ExtractStyleOptions) {
                 name === "#style" ||
                 (name === "style" &&
                   node.nameText &&
-                  lookup.getTag(node.nameText)?.html)
+                  lookup.get(node.nameText)?.native)
               ) {
                 // Add inline "style" attribute.
                 getExtractor(".css")

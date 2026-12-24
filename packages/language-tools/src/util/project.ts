@@ -1,50 +1,59 @@
-import type * as Compiler from "@marko/compiler";
-import type { TaglibLookup } from "@marko/compiler/babel-utils";
+import type * as Core from "@marko/compiler/core";
+import * as bundledProject from "@marko/compiler/project";
+import fs from "fs";
 import { createRequire } from "module";
 import path from "path";
-import type TS from "typescript/lib/tsserverlibrary";
 import { fileURLToPath } from "url";
 
-import { ScriptLang } from "../extractors/script";
+import { ScriptLang } from "../extractors/script/script-lang";
+import { getTemplateDeclaration } from "./get-template-declaration";
 import { stripComments } from "./strip-comments";
 
 export interface Meta {
-  compiler: typeof Compiler;
-  config: Omit<Compiler.Config, "cache" | "translator"> & {
+  /** The compiler's core entry: the bundle's, or the project's once it compiles. */
+  core?: typeof Core;
+  config: {
     cache: Map<any, any>;
-    translator: {
+    translator: bundledProject.Translator & {
       preferAPI?: string;
       runtimeTypes?: string;
       [x: string]: unknown;
     };
   };
-}
-
-interface TypeLibs {
-  internalTypesFile: string | undefined;
-  markoRunTypesFile: string | undefined;
-  markoRunGeneratedTypesFile: string | undefined;
-  markoTypesFile: string | undefined;
-  /** @deprecated Not used: templates no longer copy from the runtime types. */
-  markoTypesCode: string | undefined;
+  /** Where the translator was loaded from, when the project installs it. */
+  translatorFile?: string;
+  runtime?: string;
+  /** Its compiler projects by root, which outlive what `config.cache` keeps. */
+  projects?: Map<string, bundledProject.Project>;
 }
 
 // `marko.internal.d.ts` ships in this package, next to the `dist/` bundle that
 // loads it. Resolving it as a module id would instead search the *consumer's*
 // `node_modules`, which under pnpm only exposes their direct dependencies.
-const shippedInternalTypesFile = path.join(
+export let internalTypesFile = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../marko.internal.d.ts",
 );
-const defaultTypeLibs: Partial<TypeLibs> = {};
 let defaultMeta: Meta | undefined;
-const ignoreErrors = (_err: Error) => {};
+let defaultMarkoTypesFile: string | undefined;
+let bundledTypesDir: string | undefined;
+const modulePartsReg = /^((?:@[^/]+\/)?[^/]+)(?:\/(.+))?$/;
+export const nodeModulesReg = /[/\\]node_modules[/\\]/;
+// A file's package in the last `node_modules` on its path, and its path there.
+const packageFileReg =
+  /^.*[/\\]node_modules[/\\]((?:@[^/\\]+[/\\])?[^/\\.][^/\\]*)[/\\](.+)$/;
 const metaByDir = new Map<string, Meta>();
+/** The packages a directory's compiler and translator are resolved through. */
+const markoPackages = new Set([
+  "@marko/compiler",
+  "marko",
+  "@marko/runtime-tags",
+]);
+const configsByFile = new Map<string, any>();
+const projectFilesByConfig = new Map<string, ProjectFiles>();
+const packageFilesByDir = new Map<string, string | undefined>();
 const metaByTranslator = new Map<string, Meta>();
-
-export function getCompiler(dir?: string) {
-  return getMeta(dir).compiler;
-}
+const compilersByProject = new WeakMap<bundledProject.Project, Core.Compiler>();
 
 export function getCache(dir?: string) {
   return getMeta(dir).config.cache!;
@@ -55,183 +64,387 @@ export function getConfig(dir?: string) {
 }
 
 export function getTagLookup(dir: string) {
-  return getTagLookupForProject(getMeta(dir), dir);
+  return getProject(getMeta(dir), dir).lookup(dir);
 }
 
-export function getTypeLibs(
-  rootDir: string,
-  ts: typeof TS,
-  host: TS.ModuleResolutionHost,
-) {
-  const config = getConfig(rootDir);
-  // By project: each resolves the types from its own directory.
-  let byDir = config.cache.get(getTypeLibs) as
-    | undefined
-    | Map<
-        string,
-        {
-          internalTypesFile: string;
-          markoRunTypesFile: string | undefined;
-          markoRunGeneratedTypesFile: string | undefined;
-          markoTypesFile: string;
-          /**
-           * @deprecated Not used: templates no longer copy from the runtime
-           * types.
-           */
-          markoTypesCode: string;
-        }
-      >;
-  if (!byDir) config.cache.set(getTypeLibs, (byDir = new Map()));
-  let typeLibs = byDir.get(rootDir);
-  if (typeLibs) return typeLibs;
-  const resolveTypeCompilerOptions: TS.CompilerOptions = {
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-  };
-  const markoRunGeneratedTypesFile = path.join(
-    rootDir,
-    ".marko-run/routes.d.ts",
+/** A project and its dependencies must be read by the same compiler instance. */
+export function getProjectAPI(dir: string) {
+  const entry = resolveCompilerFile(dir, "project");
+  if (entry) {
+    // A project loads the translator too, with no reason why one does not.
+    loadMeta(dir);
+    return {
+      api: createRequire(import.meta.url)(entry) as typeof bundledProject,
+    };
+  }
+  if (
+    resolveCompilerFile(dir, "package.json") ||
+    resolveInstalled(dir, getRuntimePackage(dir) + "/package.json")
+  ) {
+    throw new Error(
+      `Marko requires @marko/compiler/project, which the compiler installed for ${dir} is too old to have. Update marko and @marko/compiler together, then restart your editor's language servers.`,
+    );
+  }
+  if (defaultMeta)
+    return { api: bundledProject, translator: defaultMeta.config.translator };
+  throw new Error(
+    `Cannot find module "marko" from "${dir}": install it in the project.`,
   );
-  const resolveFromFile = path.join(rootDir, "_.d.ts");
+}
+
+/** Files outside a configured project use the nearest package as their root. */
+export function getCompilerProject(dir: string) {
+  return getProject(loadMeta(dir), dir);
+}
+
+function getProject(meta: Meta, dir: string) {
+  const { config } = meta;
+  let byDir = config.cache.get(getProject) as
+    Map<string, bundledProject.Project> | undefined;
+  if (!byDir) config.cache.set(getProject, (byDir = new Map()));
+  let project = byDir.get(dir);
+  if (!project) {
+    const pkg = findUp(dir, ["package.json", "node_modules"]);
+    const root = pkg ? path.dirname(pkg) : dir;
+    const projects = (meta.projects ??= new Map());
+    project = projects.get(root);
+    if (!project) {
+      if (meta === defaultMeta) {
+        project = new bundledProject.Project({
+          root,
+          translator: config.translator,
+        });
+      } else {
+        const { api } = getProjectAPI(dir);
+        project = new api.Project({ root });
+      }
+      projects.set(root, project);
+    }
+    byDir.set(dir, project);
+  }
+  return project;
+}
+
+/** Analyzes and prints a project's templates, on the project its lookups come from. */
+export function getCoreCompiler(dir: string) {
+  const meta = getMeta(dir);
+  const project = getProject(meta, dir);
+  let compiler = compilersByProject.get(project);
+  if (!compiler) {
+    const core = (meta.core ??= createRequire(import.meta.url)(
+      resolveCompilerFile(dir, "core")!,
+    ) as typeof Core);
+    compilersByProject.set(project, (compiler = new core.Compiler(project)));
+  }
+  return compiler;
+}
+
+export interface RuntimeTypes {
+  /** The type reference that loads the Marko runtime types, eg `marko`. */
+  markoTypesSpecifier: string;
+  /**
+   * The runtime types a bundle ships, to load by path when the project does
+   * not install them.
+   */
+  markoTypesPath: string | undefined;
+}
+
+/** Whether a project installs `@marko/run`, whose context its `$global` is. */
+export function hasMarkoRun(dir: string) {
+  const { cache } = getConfig(dir);
+  let byDir = cache.get(hasMarkoRun) as Map<string, boolean> | undefined;
+  if (!byDir) cache.set(hasMarkoRun, (byDir = new Map()));
+  let result = byDir.get(dir);
+  if (result === undefined) {
+    // Its `exports` leave out its package.json.
+    result = !!findInstall(dir, "@marko/run");
+    byDir.set(dir, result);
+  }
+  return result;
+}
+
+export function getRuntimeTypes(dir: string): RuntimeTypes {
+  const { config, runtime } = getMeta(dir);
+  let runtimeTypes = config.cache.get(getRuntimeTypes) as
+    RuntimeTypes | undefined;
+  if (runtimeTypes) return runtimeTypes;
+
   const markoTypesSpecifier =
-    (config.translator.runtimeTypes as string | undefined) || "marko";
-  const internalTypesFile =
-    defaultTypeLibs.internalTypesFile || shippedInternalTypesFile;
-  const { resolvedTypeReferenceDirective: resolvedMarkoTypes } =
-    ts.resolveTypeReferenceDirective(
-      markoTypesSpecifier,
-      resolveFromFile,
-      resolveTypeCompilerOptions,
-      host,
-    );
-  const { resolvedTypeReferenceDirective: resolvedMarkoRunTypes } =
-    ts.resolveTypeReferenceDirective(
-      "@marko/run",
-      resolveFromFile,
-      resolveTypeCompilerOptions,
-      host,
-    );
-  const markoTypesFile =
-    resolvedMarkoTypes?.resolvedFileName || defaultTypeLibs.markoTypesFile;
-  const markoRunTypesFile = resolvedMarkoRunTypes?.resolvedFileName;
+    config.translator.runtimeTypes || runtime || "marko";
+  const installedTypesFile = resolveTypesFile(markoTypesSpecifier, dir);
+  runtimeTypes = {
+    markoTypesSpecifier,
+    markoTypesPath: installedTypesFile ? undefined : defaultMarkoTypesFile,
+  };
+  config.cache.set(getRuntimeTypes, runtimeTypes);
+  return runtimeTypes;
+}
 
-  if (!markoTypesFile) {
-    throw new Error(
-      `Could not resolve the "${markoTypesSpecifier}" types from ${rootDir}.`,
-    );
+/**
+ * Resolve the declaration file a `/// <reference types>` for `specifier` loads,
+ * from its package's `types` (or `typings`) field.
+ */
+export function resolveTypesFile(specifier: string, fromDir: string) {
+  const [, pkgName, subPath] = modulePartsReg.exec(specifier) || [];
+  const pkgFile =
+    pkgName && resolveInstalled(fromDir, `${pkgName}/package.json`);
+  if (!pkgFile) return;
+
+  const pkgDir = path.dirname(pkgFile);
+  const candidates = subPath
+    ? [`${subPath}.d.ts`, `${subPath}/index.d.ts`]
+    : [
+        (() => {
+          try {
+            const pkg = JSON.parse(readFile(pkgFile) || "{}");
+            return (pkg.types || pkg.typings) as string | undefined;
+          } catch {
+            return undefined;
+          }
+        })(),
+        "index.d.ts",
+      ];
+
+  for (const candidate of candidates) {
+    if (candidate) {
+      const file = path.join(pkgDir, candidate);
+      if (fs.existsSync(file)) return file;
+    }
   }
+}
 
-  if (!host.fileExists(internalTypesFile)) {
-    throw new Error(
-      `Could not find the marko internal types at ${internalTypesFile}.`,
-    );
-  }
-
-  byDir.set(
-    rootDir,
-    (typeLibs = {
-      internalTypesFile,
-      markoTypesFile,
-      markoTypesCode: host.readFile(markoTypesFile) || "",
-      markoRunTypesFile,
-      markoRunGeneratedTypesFile: host.fileExists(markoRunGeneratedTypesFile)
-        ? markoRunGeneratedTypesFile
-        : undefined,
-    }),
-  );
-
-  return typeLibs;
+export function findScriptConfig(dir: string) {
+  return findUp(dir, ["marko.json"]);
 }
 
 export function getScriptLang(
   fileName: string,
   defaultScriptLang: ScriptLang,
-  ts: typeof TS,
-  host: TS.ModuleResolutionHost,
 ): ScriptLang {
   if (fileName.endsWith(".d.marko")) return ScriptLang.ts;
 
   const dir = path.dirname(fileName);
   const config = getConfig(dir);
-  const cache = config.cache.get(getScriptLang) as
-    Map<string, ScriptLang> | undefined;
-  let scriptLang = cache?.get(dir);
+  let cache = config.cache.get(getScriptLang) as
+    Map<string, ScriptLang | undefined> | undefined;
+  if (!cache) config.cache.set(getScriptLang, (cache = new Map()));
+  if (cache.has(dir)) return cache.get(dir) ?? defaultScriptLang;
 
-  if (!scriptLang) {
-    const configPath = ts.findConfigFile(
-      dir,
-      host.fileExists.bind(host),
-      "marko.json",
-    );
+  let scriptLang: ScriptLang | undefined;
+  const configPath = findScriptConfig(dir);
 
-    if (configPath) {
-      try {
-        const configSource = host.readFile(configPath);
-        if (configSource) {
-          const config = tryParseJSONWithComments(configSource);
-
-          if (config) {
-            const definedScriptLang =
-              config["script-lang"] || config.scriptLang;
-            if (definedScriptLang !== undefined) {
-              scriptLang =
-                definedScriptLang === ScriptLang.ts
-                  ? ScriptLang.ts
-                  : ScriptLang.js;
-            }
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    if (scriptLang === undefined) {
-      scriptLang = /[/\\]node_modules[/\\]/.test(dir)
-        ? ScriptLang.js
-        : defaultScriptLang;
-    }
-
-    if (cache) {
-      cache.set(dir, scriptLang);
-    } else {
-      config.cache.set(getScriptLang, new Map([[dir, scriptLang]]));
+  if (configPath) {
+    const markoConfig = tryParseJSONWithComments(readFile(configPath) || "");
+    const definedScriptLang =
+      markoConfig?.["script-lang"] ?? markoConfig?.scriptLang;
+    if (definedScriptLang !== undefined) {
+      scriptLang =
+        definedScriptLang === ScriptLang.ts ? ScriptLang.ts : ScriptLang.js;
     }
   }
 
-  return scriptLang;
+  if (scriptLang === undefined && /[/\\]node_modules[/\\]/.test(dir)) {
+    scriptLang = ScriptLang.js;
+  }
+
+  // Undefined is cached as well, meaning the project default applies.
+  cache.set(dir, scriptLang);
+  return scriptLang ?? defaultScriptLang;
+}
+
+/**
+ * The tsconfig.json or jsconfig.json TypeScript reads a file in `dir` with:
+ * the nearest at or above it.
+ */
+export function findConfigFile(dir: string) {
+  return findUp(dir, ["tsconfig.json", "jsconfig.json"]);
+}
+
+/**
+ * Whether TypeScript reads `.marko` files in a project, through a content
+ * mapper its config (or one it extends) names.
+ */
+export function readsTemplates(configFile: string) {
+  return !!getContentMappers(configFile)?.some((mapper) => {
+    const { extensions } = (mapper || {}) as { extensions?: unknown };
+    return Array.isArray(extensions) && extensions.includes(".marko");
+  });
+}
+
+/** The files a config names as its project's own. */
+interface ProjectFiles {
+  /** Its `files` and `include` (by default its directory), as absolute paths. */
+  included: string[];
+  excluded: string[];
+  has(file: string): boolean;
+}
+
+/** Reads which files are a project's own from its config, as TypeScript does. */
+export function getProjectFiles(configFile: string): ProjectFiles {
+  let project = projectFilesByConfig.get(configFile);
+  if (project) return project;
+
+  const read = (key: string, fallback: string[] = []) => {
+    const found = getConfigValue(configFile, key) || {
+      value: fallback,
+      configFile,
+    };
+    return ([] as unknown[])
+      .concat(found.value)
+      .filter((spec) => typeof spec === "string")
+      .map((spec) =>
+        path.resolve(
+          path.dirname(found.configFile),
+          spec.replace(/^\$\{configDir\}/, path.dirname(configFile)),
+        ),
+      );
+  };
+  const files = read("files");
+  const include = read(
+    "include",
+    getConfigValue(configFile, "files") ? [] : ["**/*"],
+  );
+  const exclude = read("exclude");
+  const includeRegs = include.map((file) =>
+    // A name without an extension or wildcard is a directory's.
+    patternToRegExp(
+      /[.*?]/.test(path.basename(file)) ? file : path.join(file, "**/*"),
+    ),
+  );
+  const excludeRegs = exclude.map((file) => patternToRegExp(file, true));
+  project = {
+    included: [...files, ...include],
+    excluded: exclude,
+    has(file) {
+      const name = toMatch(file);
+      const matches = (reg: RegExp) => reg.test(name);
+      return (
+        files.includes(path.resolve(file)) ||
+        (includeRegs.some(matches) && !excludeRegs.some(matches))
+      );
+    },
+  };
+  projectFilesByConfig.set(configFile, project);
+  return project;
+}
+
+/** Matches what TypeScript does with an `include`, or `exclude`, pattern. */
+function patternToRegExp(pattern: string, isExclude = false) {
+  const source = pattern
+    .split(path.sep)
+    .map((name) => {
+      // An `include` finds a hidden file or directory only by its dot.
+      if (name === "**") return isExclude ? "(?:.+/)?" : "(?:[^/.][^/]*/)*";
+      const hidden = !isExclude && /^[*?]/.test(name) ? "(?!\\.)" : "";
+      return `${hidden}${name
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/[*?]/g, (wildcard) =>
+          wildcard === "*" ? "[^/]*" : "[^/]",
+        )}/`;
+    })
+    .join("");
+  return new RegExp(
+    `^${source}${isExclude ? "" : "$"}`,
+    path.sep === "/" ? "" : "i",
+  );
+}
+
+/** A path as `patternToRegExp` matches it: each name with a `/` after. */
+function toMatch(file: string) {
+  return `${file.replaceAll(path.sep, "/")}/`;
+}
+
+function cachedConfig(file: string) {
+  if (!configsByFile.has(file)) configsByFile.set(file, readConfig(file));
+  return configsByFile.get(file);
+}
+
+/**
+ * The content of a tsconfig.json or jsconfig.json, if it parses, read as
+ * TypeScript reads it: a byte order mark, comments and trailing commas allowed.
+ */
+export function readConfig(configFile: string) {
+  const content = readFile(configFile)?.replace(/^\uFEFF/, "") || "";
+  return tryParseJSONWithComments(content, true);
+}
+
+/**
+ * Reports paths changed on disk to the compilers, which read them again.
+ * `moved` says one came or went, or a Marko config changed, which what is
+ * kept for each directory also depends on.
+ */
+export function invalidate(paths: string[], moved: boolean) {
+  if (defaultMeta) invalidateMeta(defaultMeta, paths, moved);
+  for (const meta of metaByTranslator.values()) {
+    invalidateMeta(meta, paths, moved);
+  }
+}
+
+function invalidateMeta(meta: Meta, paths: string[], moved: boolean) {
+  if (moved) meta.config.cache.clear();
+  if (meta.projects) {
+    for (const project of meta.projects.values()) {
+      void project.invalidate(paths);
+    }
+  }
+}
+
+/** Has the compilers check on disk for changes to what they have read. */
+export async function revalidate() {
+  for (const meta of [defaultMeta, ...metaByTranslator.values()]) {
+    for (const project of meta?.projects?.values() || []) {
+      await project.revalidate();
+    }
+  }
 }
 
 export function clearCaches() {
+  clearConfigCaches();
   if (defaultMeta) {
     clearCacheForMeta(defaultMeta);
   }
 
+  metaByDir.clear();
   for (const project of metaByTranslator.values()) {
     clearCacheForMeta(project);
   }
+  metaByTranslator.clear();
 }
 
-export function setDefaultTypePaths(defaults: typeof defaultTypeLibs) {
-  Object.assign(defaultTypeLibs, defaults);
+/** Forget the config and package.json files read, eg as a project opens again. */
+export function clearConfigCaches() {
+  configsByFile.clear();
+  projectFilesByConfig.clear();
+  clearPackageFiles();
 }
 
+/** Look for each directory's package.json again, eg for one a build added. */
+export function clearPackageFiles() {
+  packageFilesByDir.clear();
+}
+
+/** For a bundle that ships `marko.internal.d.ts` somewhere else. */
+export function setInternalTypesFile(file: string) {
+  internalTypesFile = file;
+}
+
+/** For a bundle that ships Marko's runtime types, for projects without them. */
+export function setDefaultMarkoTypesFile(file: string) {
+  defaultMarkoTypesFile = file;
+  // The extension ships declarations for both runtimes under the same
+  // node_modules. These are type-only packages, with no installed compiler.
+  bundledTypesDir = path.dirname(path.dirname(file)) + path.sep;
+}
+
+/**
+ * For a bundle that ships a compiler, for projects without one: its translator,
+ * and its core entry where the bundle analyzes templates.
+ */
 export function setDefaultCompilerMeta(
-  compiler: typeof Compiler,
-  config: Compiler.Config,
+  translator: Meta["config"]["translator"],
+  core?: typeof Core,
 ) {
-  const { translator } = config;
-  if (typeof translator !== "object") {
-    throw new Error("Translator must be fully resolved and loaded.");
-  }
-
-  defaultMeta = {
-    compiler,
-    config: {
-      ...config,
-      cache: new Map(),
-      translator,
-    },
-  };
+  defaultMeta = { core, config: { cache: new Map(), translator } };
 }
 
 function getMeta(dir?: string): Meta {
@@ -245,96 +458,377 @@ function getMeta(dir?: string): Meta {
     return defaultMeta;
   }
 
-  if (defaultMeta) {
-    try {
-      return loadMeta(dir);
-    } catch {
-      metaByDir.set(dir, defaultMeta);
-      return defaultMeta;
-    }
+  try {
+    return loadMeta(dir);
+  } catch (err) {
+    // Keep editor features available during an incomplete install. The
+    // mapper resolves its own project and reports the install error.
+    if (defaultMeta) return defaultMeta;
+    throw err;
   }
-
-  return loadMeta(dir);
 }
 
 function loadMeta(dir: string): Meta {
+  if (defaultMeta && bundledTypesDir && dir.startsWith(bundledTypesDir))
+    return defaultMeta;
   let cached = metaByDir.get(dir);
   if (!cached) {
-    const require = createRequire(path.join(dir, "_.js"));
-    const configPath = (() => {
-      try {
-        return require.resolve("@marko/compiler/config");
-      } catch {
-        return createRequire(require.resolve("marko/package.json")).resolve(
-          "@marko/compiler/config",
-        );
-      }
-    })();
-    const config = interopDefault(require(configPath)) as Compiler.Config;
-    const translatorPath = require.resolve(config.translator);
-    cached = metaByTranslator.get(translatorPath);
-    if (!cached) {
-      const compiler = require(path.dirname(configPath)) as typeof Compiler;
-      cached = {
-        compiler,
-        config: {
-          ...config,
-          cache: new Map(),
-          translator: require(translatorPath),
-        },
-      };
-      metaByTranslator.set(translatorPath, cached);
-    }
-
+    // Resolve once per package. Its runtime may be hoisted to a workspace.
+    const context = findMarkoContext(dir);
+    if (context && context !== dir) cached = loadMeta(context);
+    else if (!context && defaultMeta) cached = defaultMeta;
+    else cached = resolveMeta(dir);
     metaByDir.set(dir, cached);
   }
 
   return cached;
 }
 
-function getTagLookupForProject(meta: Meta, dir: string): TaglibLookup {
-  const cache = meta.config.cache.get(getTagLookupForProject) as
-    undefined | Map<string, TaglibLookup>;
-  let lookup = cache?.get(dir);
+export function hasMarkoInstall(dir: string) {
+  const nodeModules = path.join(dir, "node_modules");
+  for (const name of markoPackages) {
+    if (fs.existsSync(path.join(nodeModules, name))) return true;
+  }
+  return false;
+}
 
-  if (lookup === undefined) {
-    // Lazily build the lookup, and ensure it's re-created whenever the cache is cleared.
+function findMarkoContext(dir: string) {
+  let root: string | undefined;
+  for (let cur = dir; ;) {
+    if (cur !== dir && metaByDir.has(cur)) {
+      return metaByDir.get(cur) === defaultMeta ? cur : root || cur;
+    }
+    if (fs.existsSync(path.join(cur, "node_modules")) && hasMarkoInstall(cur))
+      return root || cur;
+    if (!root && fs.existsSync(path.join(cur, "package.json"))) root = cur;
+    const parent = path.dirname(cur);
+    if (parent === cur) return;
+    cur = parent;
+  }
+}
+
+function resolveMeta(dir: string): Meta {
+  const require = createRequire(path.join(dir, "_.js"));
+  const compiler = resolveCompilerFile(dir, "package.json");
+  if (!compiler) {
+    throw new Error(
+      `Cannot find module "marko" from "${dir}": install it in the project.`,
+    );
+  }
+  const runtime = getRuntimePackage(dir);
+  const translatorPath = resolveInstalled(dir, runtime + "/translator");
+  if (!translatorPath)
+    throw new Error(`Cannot resolve ${runtime}/translator from ${dir}.`);
+  markoPackages.add(runtime);
+  const key = compiler + "\0" + runtime + "\0" + translatorPath;
+  let cached = metaByTranslator.get(key);
+  if (!cached) {
+    let translator: Meta["config"]["translator"];
     try {
-      lookup = meta.compiler.taglib.buildLookup(
-        dir,
-        meta.config.translator,
-        ignoreErrors,
+      translator = require(translatorPath);
+    } catch (cause) {
+      throw new Error(
+        `The ${runtime} installed for ${dir} does not load with its @marko/compiler. Update marko and @marko/compiler together, then restart your editor's language servers.`,
+        { cause },
       );
-    } catch {
-      if (meta !== defaultMeta) {
-        lookup = getTagLookupForProject(getMeta(), dir);
-      }
     }
-
-    if (cache) {
-      cache.set(dir, lookup!);
-    } else {
-      meta.config.cache.set(getTagLookupForProject, new Map([[dir, lookup]]));
-    }
+    cached = {
+      config: { cache: new Map(), translator },
+      translatorFile: translatorPath,
+      runtime,
+    };
+    metaByTranslator.set(key, cached);
   }
 
-  return lookup!;
+  return cached;
 }
 
-function clearCacheForMeta(meta: Meta) {
-  meta.config.cache.clear();
-  meta.compiler.taglib.clearCaches();
+/**
+ * What a template in `dir` imports a tag's file by: the package specifier
+ * where that finds the same file from `dir`, else the path (of what types it,
+ * for what a linked package built).
+ */
+export function getTagFileImport(dir: string, file: string): string {
+  const isPath = path.isAbsolute(file);
+  let declaration: string | undefined;
+  if (!isPath) {
+    if (file[0] === ".") return file;
+  } else if (!nodeModulesReg.test(file)) {
+    // The project's own files need no package. What a linked package built
+    // does: by its path, TypeScript would build it again.
+    if (findPackage(path.dirname(file)) === findPackage(dir)) return file;
+    declaration = getTemplateDeclaration(
+      file,
+      { fileExists: fs.existsSync },
+      () => false,
+    );
+    if (!declaration) return file;
+  }
+
+  const meta = getMeta(dir);
+  let importsByDir = meta.config.cache.get(getTagFileImport) as
+    Map<string, Map<string, string>> | undefined;
+  if (!importsByDir) {
+    meta.config.cache.set(getTagFileImport, (importsByDir = new Map()));
+  }
+  let imports = importsByDir.get(dir);
+  if (!imports) importsByDir.set(dir, (imports = new Map()));
+  let imported = imports.get(file);
+  if (imported === undefined) {
+    if (isPath) {
+      const specifier = getPackageFile(dir, file);
+      imported =
+        specifier && findsFile(dir, specifier, tryRealpath(file))
+          ? specifier
+          : declaration?.endsWith(".ts")
+            ? // TypeScript imports a `.ts` file by `.js`.
+              `${declaration.slice(0, -2)}js`
+            : file;
+    } else {
+      const resolved =
+        meta.translatorFile && tryResolve(meta.translatorFile, file);
+      imported = !resolved || findsFile(dir, file, resolved) ? file : resolved;
+    }
+    imports.set(file, imported);
+  }
+
+  return imported;
 }
 
-// Reads marko.json as Marko's compiler does: comments, but no trailing commas.
-function tryParseJSONWithComments(content: string) {
+/** What another package's file, installed or linked, is named by from `dir`. */
+function getPackageFile(dir: string, file: string) {
+  let [, name, subPath] = packageFileReg.exec(file) || [];
+  if (!name) {
+    const pkgDir = findPackage(path.dirname(file));
+    if (!pkgDir || pkgDir === findPackage(dir)) return;
+    name = cachedConfig(path.join(pkgDir, "package.json")).name;
+    subPath = path.relative(pkgDir, file);
+  }
+  return `${name}/${subPath}`.replace(/\\/g, "/");
+}
+
+/** The directory of the package `dir` is in: one with a name. */
+function findPackage(dir: string): string | undefined {
+  const file = findPackageFile(dir);
+  if (!file) return;
+  const pkgDir = path.dirname(file);
+  if (cachedConfig(file)?.name) return pkgDir;
+  const parent = path.dirname(pkgDir);
+  return parent === pkgDir ? undefined : findPackage(parent);
+}
+
+/**
+ * Resolve a file of the compiler a project in `dir` compiles templates with:
+ * its own `@marko/compiler`, else the one its runtime installs.
+ */
+export function resolveCompilerFile(dir: string, file: string) {
+  const request = `@marko/compiler/${file}`;
+  const direct = findInstall(dir, "@marko/compiler");
+  if (direct) return tryResolve(path.join(direct, "_.js"), request);
+  const runtime = resolveInstalled(
+    dir,
+    getRuntimePackage(dir) + "/package.json",
+  );
+  return runtime && resolveInstalled(path.dirname(runtime), request);
+}
+
+/**
+ * Resolve a package's `specifier` from `dir` as TypeScript does: through the
+ * `node_modules` above `dir` only, not `NODE_PATH`.
+ */
+export function resolveInstalled(dir: string, specifier: string) {
+  const [, pkgName] = modulePartsReg.exec(specifier) || [];
+  const installed = pkgName && findInstall(dir, pkgName);
+  if (installed) return tryResolve(path.join(installed, "_.js"), specifier);
+}
+
+// Resolve at the install so a later nested install has its own Node cache key.
+function findInstall(dir: string, name: string) {
+  const subpath = path.join("node_modules", name);
+  for (;;) {
+    if (fs.existsSync(path.join(dir, subpath))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) return;
+    dir = parent;
+  }
+}
+
+/** Whether `specifier` resolves to `file` (a realpath) from `dir`. */
+function findsFile(dir: string, specifier: string, file: string | undefined) {
+  return !!file && resolveInstalled(dir, specifier) === file;
+}
+
+export function tryResolve(fromFile: string, request: string) {
   try {
-    return JSON.parse(stripComments(content));
+    return createRequire(fromFile).resolve(request);
   } catch {
     return undefined;
   }
 }
 
-function interopDefault(mod: any) {
-  return mod.default || mod;
+function tryRealpath(file: string) {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return undefined;
+  }
+}
+
+function clearCacheForMeta(meta: Meta) {
+  meta.config.cache.clear();
+  meta.projects = undefined;
+}
+
+function findUp(dir: string, names: string[]) {
+  let cur = dir;
+  while (true) {
+    for (const name of names) {
+      const file = path.join(cur, name);
+      if (fs.existsSync(file)) return file;
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) return;
+    cur = parent;
+  }
+}
+
+/** The `contentMappers` of a config, or else of the last config it extends. */
+function getContentMappers(configFile: string): unknown[] | undefined {
+  const contentMappers = getConfigValue(configFile, "contentMappers")?.value;
+  return Array.isArray(contentMappers) ? contentMappers : undefined;
+}
+
+/**
+ * A config's own value for `key`, else that of the last config it extends
+ * with one, with the config that sets it.
+ */
+function getConfigValue(
+  configFile: string,
+  key: string,
+  seen = new Set<string>(),
+): { value: unknown; configFile: string } | undefined {
+  // In case the configs extend each other.
+  if (seen.has(configFile)) return;
+  seen.add(configFile);
+
+  const config = cachedConfig(configFile);
+
+  if (config?.[key] !== undefined) return { value: config[key], configFile };
+  const bases = ([] as unknown[]).concat(config?.extends ?? []);
+  for (let i = bases.length; i--;) {
+    const base = resolveExtendedConfig(bases[i], configFile);
+    const found = base && getConfigValue(base, key, seen);
+    if (found) return found;
+  }
+}
+
+/** The config an entry of `fromFile`'s `extends` names. */
+export function resolveExtendedConfig(specifier: unknown, fromFile: string) {
+  if (typeof specifier !== "string") return;
+  if (specifier[0] === "." || path.isAbsolute(specifier)) {
+    const file = path.resolve(path.dirname(fromFile), specifier);
+    return fs.existsSync(file) ? file : `${file}.json`;
+  }
+
+  const require = createRequire(fromFile);
+  const requests = [specifier, `${specifier}/tsconfig.json`];
+  const installed = findInstall(path.dirname(fromFile), specifier);
+  if (installed) {
+    // A package without `exports` can name its config.
+    const dir = path.join(installed, "node_modules", specifier);
+    const pkg = cachedConfig(path.join(dir, "package.json"));
+    if (typeof pkg?.tsconfig === "string" && !pkg.exports) {
+      requests.unshift(path.join(dir, pkg.tsconfig));
+    }
+  }
+  for (const request of requests) {
+    try {
+      return require.resolve(request);
+    } catch {
+      // Try the next.
+    }
+  }
+}
+
+/** Whether a `.js` file in `dir` is an ES module. */
+export function isModule(dir: string) {
+  const pkgFile = findPackageFile(dir);
+  return !!pkgFile && cachedConfig(pkgFile)?.type === "module";
+}
+
+/** The nearest package.json at or above `dir`, which every template asks for. */
+function findPackageFile(dir: string): string | undefined {
+  if (packageFilesByDir.has(dir)) return packageFilesByDir.get(dir);
+  let file: string | undefined = path.join(dir, "package.json");
+  if (!fs.existsSync(file)) {
+    const parent = path.dirname(dir);
+    file = parent === dir ? undefined : findPackageFile(parent);
+  }
+  packageFilesByDir.set(dir, file);
+  return file;
+}
+
+function readFile(file: string) {
+  try {
+    return fs.readFileSync(file, "utf-8");
+  } catch {
+    return undefined;
+  }
+}
+
+// Reads marko.json as Marko's compiler does: comments, but no trailing commas
+// (unless `trailingCommas`, as TypeScript reads its configs).
+function tryParseJSONWithComments(content: string, trailingCommas?: boolean) {
+  try {
+    const json = stripComments(content);
+    return JSON.parse(trailingCommas ? stripTrailingCommas(json) : json);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Blanks out each comma that ends an object or array, outside strings. */
+function stripTrailingCommas(json: string) {
+  let result = "";
+  let copied = 0;
+  for (let i = 0; i < json.length; i++) {
+    const char = json[i];
+    if (char === '"') {
+      while (++i < json.length && json[i] !== '"') {
+        if (json[i] === "\\") i++;
+      }
+    } else if (char === ",") {
+      let next = i + 1;
+      while (next < json.length && " \t\r\n".includes(json[next])) next++;
+      if (json[next] === "}" || json[next] === "]") {
+        result += json.slice(copied, i) + " ";
+        copied = i + 1;
+      }
+    }
+  }
+  return copied ? result + json.slice(copied) : json;
+}
+
+// Project selects its own translator. The mapper also needs the runtime’s types
+// and the module that resolves declarations private to the translator.
+export function getRuntimePackage(dir: string) {
+  const file = findUp(dir, ["package.json"]);
+  const pkg = file && cachedConfig(file);
+  if (
+    pkg &&
+    !pkg.dependencies?.marko &&
+    !pkg.devDependencies?.marko &&
+    !pkg.peerDependencies?.marko
+  ) {
+    for (const deps of [
+      pkg.dependencies,
+      pkg.peerDependencies,
+      pkg.devDependencies,
+    ]) {
+      for (const name in deps) {
+        if (/^(?:@marko\/|marko-)runtime-/.test(name)) return name;
+      }
+    }
+  }
+  return "marko";
 }

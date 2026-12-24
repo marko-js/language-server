@@ -2,12 +2,10 @@
 ### Ln 1, Col 8
 ```marko
 > 1 | import Counter from "./tags/counter.marko";
-    |        ^ (alias) interface Counter
-(alias) const Counter: Marko.Template<Input, {
+    |        ^ (alias) const Input: Marko.Template<Input, {
     value: number;
     valueChange(next: number): void;
 }>
-import Counter
   2 | //     ^?
   3 | import Generic from "./tags/generic.marko";
   4 | import JsTags from "./js/tags/js-tags.marko";
@@ -43,7 +41,7 @@ import Counter
   10 |   const mounted = Counter.mount({ start: 1 }, el);
   11 |   //    ^?
 > 12 |   mounted.value = mounted.value + 1;
-     |           ^ (property) value: number
+     |           ^ (accessor) value: number
   13 |   //      ^?
   14 |   const genericValue = Generic.mount({ value: "x" }, el).value;
   15 |   //    ^?
@@ -88,7 +86,6 @@ import Counter
   19 |   //    ^?
 > 20 |   Counter.render;
      |           ^ (method) Marko.Template<Input, { value: number; valueChange(next: number): void; }>.render(input: Marko.TemplateInput<Input>): Marko.RenderedTemplate
----
 Render the template to a string.
   21 |   //      ^?
   22 |   Counter.mount;
@@ -104,7 +101,6 @@ Render the template to a string.
     value: number;
     valueChange(next: number): void;
 }>
----
 Render and attach the template to a DOM node.
   23 |   //      ^?
   24 |   Generic.render;
@@ -117,7 +113,6 @@ Render and attach the template to a DOM node.
   23 |   //      ^?
 > 24 |   Generic.render;
      |           ^ (method) Marko.Template<Input<unknown>, { value: unknown; valueChange(next: unknown): void; }>.render(input: Marko.TemplateInput<Input<unknown>>): Marko.RenderedTemplate
----
 Render the template to a string.
   25 |   //      ^?
   26 |   Generic.mount;
@@ -133,7 +128,6 @@ Render the template to a string.
     value: unknown;
     valueChange(next: unknown): void;
 }>
----
 Render and attach the template to a DOM node.
   27 |   //      ^?
   28 |   JsGeneric.mount;
@@ -148,7 +142,6 @@ Render and attach the template to a DOM node.
      |             ^ (method) Marko.Template<Input<unknown>, { value: unknown; }>.mount(input: Marko.TemplateInput<Input<unknown>>, reference: Node, position?: "afterbegin" | "afterend" | "beforebegin" | "beforeend"): Marko.MountedTemplate<Marko.TemplateInput<Input<unknown>>, {
     value: unknown;
 }>
----
 Render and attach the template to a DOM node.
   29 |   //        ^?
   30 |   Counter.mount({ start: "bad" }, el);

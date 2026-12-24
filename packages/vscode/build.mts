@@ -1,4 +1,5 @@
 import { analyzeMetafile, build } from "esbuild";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -12,6 +13,9 @@ const distDir = path.join(thisDir, "dist");
 const isProd = process.env.NODE_ENV === "production";
 
 await copyMarkoBundleAssets(distDir);
+// The folder the tests write their projects in (see setup.test.ts), which has
+// to exist for a window to open it.
+fs.mkdirSync(path.join(thisDir, ".vscode-test/projects"), { recursive: true });
 
 await build({
   bundle: true,
@@ -27,9 +31,8 @@ await build({
   entryPoints: [
     { in: "src/index.ts", out: "index" },
     { in: "src/server.ts", out: "server" },
-    // The TypeScript Server plugin is the shared @marko/ts-plugin entry; it is
-    // bundled into dist/ts-plugin.js and exposed via modules/marko-ts-plugin.
-    { in: "../ts-plugin/src/index.ts", out: "ts-plugin" },
+    // Run by TypeScript for `.marko` files in inferred projects.
+    { in: "src/content-mapper.ts", out: "content-mapper" },
     { in: "src/__tests__/index.ts", out: "__tests__/index" },
   ],
   external: [

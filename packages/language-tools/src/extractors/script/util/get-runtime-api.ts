@@ -1,4 +1,4 @@
-import type { TaglibLookup } from "@marko/compiler/babel-utils";
+import type { Lookup } from "@marko/compiler/project";
 
 import { type Node, NodeType, type Parsed } from "../../../parser";
 
@@ -8,148 +8,77 @@ export const RuntimeAPI = {
   class: "class",
 } as const;
 
-export function getRuntimeAPI(
-  translator: { preferAPI?: string } | undefined,
-  lookup: TaglibLookup,
-  parsed: Parsed,
-) {
-  const api = detectAPIFromTranslator(translator);
-  return {
-    interop: !api,
-    api:
-      api ||
-      detectAPIFromFileName(parsed.filename, lookup) ||
-      detectAPIFromProgram(parsed, parsed.program) ||
-      (lookup.exclusiveTagDiscoveryDirs === "tags"
-        ? RuntimeAPI.tags
-        : RuntimeAPI.class),
-  };
+type Rules = Pick<Lookup, "forceAPI" | "fallbackAPI" | "get">;
+
+// The compiler supplies the directory rules. Scan the parser's existing
+// nodes for the same syntax features as the interop translator.
+export function getRuntimeAPI(lookup: Rules, parsed: Parsed): RuntimeAPI {
+  if (lookup.forceAPI) return lookup.forceAPI;
+  const { program } = parsed;
+  for (const node of program.static) {
+    const api = directive(parsed, node);
+    if (api) return api;
+    if (node.type === NodeType.Class || node.type === NodeType.Style)
+      return RuntimeAPI.class;
+  }
+  return (
+    scanBody(lookup, parsed, program.body) ??
+    directive(parsed, program) ??
+    lookup.fallbackAPI
+  );
 }
 
-function detectAPIFromTranslator(
-  translator: { preferAPI?: string } | undefined,
-): RuntimeAPI | void {
-  if (translator?.preferAPI === "tags") {
-    return RuntimeAPI.tags;
-  }
-}
-
-/**
- * The api a template's path alone decides, as it does for the compiler: one
- * in a discovered `tags` dir is written in the Tags API.
- */
-export function detectAPIFromFileName(
-  filename: string,
-  lookup: TaglibLookup,
-): RuntimeAPI | void {
-  const dirs = lookup.discoveryDirs;
-  const separator = dirs && /\/|\\/.exec(filename)?.[0];
-  if (!separator) return;
-  // The nearest discovery dir holding the file decides, as in the compiler's
-  // interop translator. Those are `components` and `tags` dirs, so it is the
-  // nearest such segment of the path that was discovered (one above the
-  // package root was not).
-  let end = filename.length;
-  while (end > 0) {
-    const sep = filename.lastIndexOf(separator, end - 1);
-    if (sep < 0) return;
-    const len = end - sep - 1;
-    if (
-      ((len === 4 && filename.startsWith("tags", sep + 1)) ||
-        (len === 10 && filename.startsWith("components", sep + 1))) &&
-      dirs.includes(filename.slice(0, end))
-    ) {
-      // A `marko.json` `tags-dir` naming a `tags` dir keeps it Class API.
-      return len === 4 && !lookup.manualTagsDirs?.has(filename.slice(0, end))
-        ? RuntimeAPI.tags
-        : undefined;
-    }
-    end = sep;
-  }
-}
-
-function detectAPIFromProgram(
-  parsed: Parsed,
-  program: Node.Program,
-): RuntimeAPI | void {
-  // A `use tags` or `use class` comment at the start of the template: the
-  // parser gives comments to the next node that takes them (eg not a doctype).
-  const firstStatic = program.static[0];
-  const firstChild = program.body.find(isCommentable);
-  const first =
-    firstStatic && (!firstChild || firstStatic.start < firstChild.start)
-      ? firstStatic
-      : firstChild;
-  for (const comment of (first || program).comments || []) {
-    switch (parsed.read(comment.value).trim()) {
-      case "use tags":
-        return RuntimeAPI.tags;
-      case "use class":
-        return RuntimeAPI.class;
-    }
-  }
-
-  if (program.static) {
-    for (const stmt of program.static) {
-      switch (stmt.type) {
-        case NodeType.Class:
-        case NodeType.Style:
+function directive(parsed: Parsed, node: Node.Commentable) {
+  if (node.comments)
+    for (const comment of node.comments) {
+      switch (parsed.read(comment.value).trim()) {
+        case "use tags":
+          return RuntimeAPI.tags;
+        case "use class":
           return RuntimeAPI.class;
       }
     }
-  }
-
-  return detectAPIFromBody(parsed, program.body);
 }
 
-function isCommentable(
-  child: Node.ChildNode,
-): child is Node.ChildNode & Node.Commentable {
-  switch (child.type) {
-    case NodeType.Text:
-    case NodeType.Doctype:
-    case NodeType.Declaration:
-    case NodeType.CDATA:
-      return false;
-  }
-  return true;
-}
-
-function detectAPIFromBody(
+function scanBody(
+  lookup: Rules,
   parsed: Parsed,
-  body: undefined | Node.ChildNode[],
-): RuntimeAPI | void {
-  if (body) {
-    for (const child of body) {
-      const api = detectAPIFromChild(parsed, child);
+  body: Node.ChildNode[],
+): RuntimeAPI | undefined {
+  for (const child of body) {
+    if ("comments" in child) {
+      const api = directive(parsed, child);
+      if (api) return api;
+    }
+    if (child.type === NodeType.Scriptlet) return RuntimeAPI.class;
+    if (child.type !== NodeType.Tag && child.type !== NodeType.AttrTag)
+      continue;
+    if (child.var) return RuntimeAPI.tags;
+    const def = child.nameText && lookup.get(child.nameText);
+    if (def && def.taglibId === "marko-core") {
+      const api = coreAPI(def.name);
+      if (api) return api;
+    }
+    if (child.attrs && !(def && def.parseOptions?.rawOpenTag)) {
+      for (const attr of child.attrs) {
+        if (attr.type === NodeType.AttrSpread) continue;
+        if (attr.args && attr.args.value.start < attr.args.value.end)
+          return RuntimeAPI.class;
+        if (attr.value?.type === NodeType.AttrValue && attr.value.bound)
+          return RuntimeAPI.tags;
+      }
+    }
+    if (child.body) {
+      const api = scanBody(lookup, parsed, child.body);
       if (api) return api;
     }
   }
 }
 
-function detectAPIFromChild(
-  parsed: Parsed,
-  child: Node.ChildNode,
-): RuntimeAPI | void {
-  switch (child.type) {
-    case NodeType.Scriptlet:
-      return RuntimeAPI.class;
-    case NodeType.Tag:
-    case NodeType.AttrTag:
-      return detectAPIFromTag(parsed, child);
-  }
-}
-
-function detectAPIFromTag(
-  parsed: Parsed,
-  tag: Node.ParentTag,
-): RuntimeAPI | void {
-  if (tag.var) {
-    return RuntimeAPI.tags;
-  }
-
-  switch (tag.nameText) {
+function coreAPI(name: string) {
+  switch (name) {
     case "await-reorderer":
+    case "class":
     case "include-html":
     case "include-text":
     case "init-components":
@@ -165,27 +94,8 @@ function detectAPIFromTag(
     case "lifecycle":
     case "log":
     case "return":
+    case "show":
     case "try":
       return RuntimeAPI.tags;
   }
-
-  if (tag.attrs) {
-    for (const attr of tag.attrs) {
-      if (attr.type !== NodeType.AttrSpread) {
-        if (attr.value?.type === NodeType.AttrValue && attr.value.bound) {
-          return RuntimeAPI.tags;
-        }
-
-        if (attr.args) {
-          return RuntimeAPI.class;
-        }
-
-        if (/:/.test(parsed.read(attr.name))) {
-          return RuntimeAPI.class;
-        }
-      }
-    }
-  }
-
-  return detectAPIFromBody(parsed, tag.body);
 }

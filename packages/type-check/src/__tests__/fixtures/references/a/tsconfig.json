@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "strict": true,
+    "target": "ESNext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "outDir": "../dist/a",
+    "rootDir": "src",
+    // Must live in `dist` so the test wiping `dist` fully resets the build.
+    "tsBuildInfoFile": "../dist/a/.tsbuildinfo"
+  },
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] }
+  ],
+  "include": ["src"]
+}

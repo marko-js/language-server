@@ -1,4 +1,5 @@
-import { types as t } from "@marko/compiler";
+import { VISITOR_KEYS } from "@marko/compiler/internal/babel/parser";
+import type * as t from "@marko/compiler/types";
 
 import {
   type Node,
@@ -65,16 +66,21 @@ export enum BindingType {
 export interface Mutation {
   start: number;
   binding: VarBinding;
+  /** Whether it is also the property read, as in `({ x } = y)`. */
+  shorthand: boolean;
 }
+
+type AssignedName = Pick<t.Identifier, "name" | "start"> &
+  Pick<Mutation, "shorthand">;
 
 type Bindings = { [name: string]: Binding };
 
-const VISITOR_KEYS = (t as any).VISITOR_KEYS as Record<string, string[]>;
 /**
  * The keys to walk in a node: none for the nodes only Babel's parser makes
  * when recovering from an error (eg a `TSTypeCastExpression`).
  */
-const getVisitorKeys = (node: t.Node) => VISITOR_KEYS[node.type] || [];
+const getVisitorKeys = (node: t.Node): readonly string[] =>
+  (VISITOR_KEYS as Record<string, readonly string[]>)[node.type] || [];
 const ATTR_UNNAMED = "value";
 const Scopes = new WeakMap<NonNullable<Node.ParentNode["body"]>, Scope>();
 const BoundAttrValueRange = new WeakMap<
@@ -158,7 +164,7 @@ export function crawlProgramScope(parsed: Parsed, ast: ScriptParser) {
 
   for (const [scope, nodes] of potentialMutations) {
     const shadows = new Set<string>();
-    const blockMutations: t.Identifier[] = [];
+    const blockMutations: AssignedName[] = [];
     for (const node of nodes) {
       trackMutations(node, scope, mutations, shadows, blockMutations);
     }
@@ -371,6 +377,8 @@ export function crawlProgramScope(parsed: Parsed, ast: ScriptParser) {
 export interface ProgramBinding {
   name: string;
   sources: Repeated<Range>;
+  /** Whether a pattern's property has the name too, as in `{ x }`. */
+  shorthand: boolean;
 }
 
 export function getProgramBindings(node: Node.Program) {
@@ -385,6 +393,7 @@ export function getProgramBindings(node: Node.Program) {
         const hoist: ProgramBinding = {
           name: key,
           sources: binding.bindings.map((it) => it.range) as Repeated<Range>,
+          shorthand: binding.bindings.some((it) => it.sourceName === it.name),
         };
         if (hoists) {
           hoists.push(hoist);
@@ -397,6 +406,7 @@ export function getProgramBindings(node: Node.Program) {
         const tagVar: ProgramBinding = {
           name: key,
           sources: [binding.range],
+          shorthand: binding.sourceName === key,
         };
         if (vars) {
           vars.push(tagVar);
@@ -493,22 +503,25 @@ function resolveWritableVar(scope: Scope, name: string) {
 function* getIdentifiers(
   lVal: t.LVal | t.VoidPattern,
 ): Generator<string, void> {
-  for (const id of getIdentifierNodes(lVal)) {
+  for (const id of getAssignedNames(lVal)) {
     yield id.name;
   }
 }
 
-function* getIdentifierNodes(lVal: t.Node): Generator<t.Identifier, void> {
+function* getAssignedNames(
+  lVal: t.Node,
+  shorthand = false,
+): Generator<AssignedName, void> {
   switch (lVal.type) {
     case "Identifier":
-      yield lVal;
+      yield { name: lVal.name, start: lVal.start, shorthand };
       break;
     case "ObjectPattern":
       for (const prop of lVal.properties) {
         if (prop.type === "RestElement") {
-          yield* getIdentifierNodes(prop.argument);
+          yield* getAssignedNames(prop.argument);
         } else {
-          yield* getIdentifierNodes(prop.value);
+          yield* getAssignedNames(prop.value, prop.shorthand);
         }
       }
       break;
@@ -516,15 +529,15 @@ function* getIdentifierNodes(lVal: t.Node): Generator<t.Identifier, void> {
       for (const element of lVal.elements) {
         if (element) {
           if (element.type === "RestElement") {
-            yield* getIdentifierNodes(element.argument);
+            yield* getAssignedNames(element.argument);
           } else {
-            yield* getIdentifierNodes(element);
+            yield* getAssignedNames(element);
           }
         }
       }
       break;
     case "AssignmentPattern":
-      yield* getIdentifierNodes(lVal.left);
+      yield* getAssignedNames(lVal.left, shorthand);
       break;
   }
 }
@@ -604,14 +617,12 @@ function* getVarIdentifiers(
 }
 
 function trackMutations(
-  node: t.Node | null | void,
+  node: t.Node,
   scope: Scope,
   mutations: Mutation[],
   parentBlockShadows: Set<string>,
-  parentBlockMutations: t.Identifier[],
+  parentBlockMutations: AssignedName[],
 ): void {
-  if (!node) return;
-
   let blockShadows = parentBlockShadows;
   let blockMutations = parentBlockMutations;
 
@@ -625,9 +636,7 @@ function trackMutations(
     case "ForInStatement":
     case "ForOfStatement":
       if (node.left.type !== "VariableDeclaration") {
-        for (const id of getIdentifierNodes(node.left)) {
-          parentBlockMutations.push(id);
-        }
+        parentBlockMutations.push(...getAssignedNames(node.left));
       }
 
       blockShadows = new Set(blockShadows);
@@ -714,29 +723,24 @@ function trackMutations(
       }
       break;
     case "UpdateExpression":
-      if (node.argument.type === "Identifier") {
-        parentBlockMutations.push(node.argument);
-      }
+      parentBlockMutations.push(...getAssignedNames(node.argument));
       break;
     case "AssignmentExpression":
-      if (node.left.type === "Identifier") {
-        parentBlockMutations.push(node.left);
-      } else {
-        for (const id of getIdentifierNodes(node.left)) {
-          parentBlockMutations.push(id);
-        }
-      }
+      parentBlockMutations.push(...getAssignedNames(node.left));
       break;
   }
 
   for (const key of getVisitorKeys(node)) {
-    const child = (node as any)[key] as void | null | t.Node | t.Node[];
+    const child = (node as any)[key] as
+      void | null | t.Node | (t.Node | null)[];
 
     if (Array.isArray(child)) {
       for (const item of child) {
-        trackMutations(item, scope, mutations, blockShadows, blockMutations);
+        if (item) {
+          trackMutations(item, scope, mutations, blockShadows, blockMutations);
+        }
       }
-    } else {
+    } else if (child) {
       trackMutations(child, scope, mutations, blockShadows, blockMutations);
     }
   }
@@ -766,14 +770,14 @@ function flushMutations(
   scope: Scope,
   mutations: Mutation[],
   blockShadows: Set<string>,
-  blockMutations: t.Identifier[],
+  blockMutations: AssignedName[],
 ) {
-  for (const { name, start } of blockMutations) {
+  for (const { name, start, shorthand } of blockMutations) {
     if (start == null || blockShadows.has(name)) continue;
     const binding = resolveWritableVar(scope, name);
     if (binding) {
       markMutated(binding);
-      mutations.push({ start, binding });
+      mutations.push({ start, binding, shorthand });
     }
   }
 }
@@ -794,19 +798,19 @@ function trackShadows(
  * Traverse a babel AST and calls enter for each node.
  */
 function traverse(
-  node: t.Node | null | void,
+  node: t.Node,
   enter: (node: t.Node) => void | boolean, // return true to stop traversing
 ): void {
-  if (!node) return;
   if (enter(node)) return;
   for (const key of getVisitorKeys(node)) {
-    const child = (node as any)[key] as void | null | t.Node | t.Node[];
+    const child = (node as any)[key] as
+      void | null | t.Node | (t.Node | null)[];
 
     if (Array.isArray(child)) {
       for (const item of child) {
-        traverse(item, enter);
+        if (item) traverse(item, enter);
       }
-    } else {
+    } else if (child) {
       traverse(child, enter);
     }
   }

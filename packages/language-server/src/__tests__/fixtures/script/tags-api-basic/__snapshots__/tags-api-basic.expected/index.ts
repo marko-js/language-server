@@ -26,7 +26,7 @@ const Input = Marko._.template((input: Input) => {
   const mobileList = Marko._.hoist(() => __marko_internal_hoist__mobileList);
   const renderBody = Marko._.hoist(() => __marko_internal_hoist__renderBody);
   {
-    const buttonTemplate: (typeof import("<fancy-button>"))["default"] =
+    const buttonTemplate: (typeof import("./components/fancy-button/index.marko"))["default"] =
       Marko._.returned(() => __marko_internal_rendered_1);
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: FancyButton,

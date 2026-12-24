@@ -41,6 +41,65 @@
   98 |
 ```
 
+### Ln 12, Col 3
+```marko
+  10 | <${custom} x=1>
+  11 |   <if=x></if>
+> 12 |   <else>
+     |   ^^^^^^
+> 13 |     <@a/>
+     | ^^^^^^^^^
+> 14 |   </else>
+     | ^^^^^^^^^^ The [`<else>` tag](https://markojs.com/docs/reference/core-tag#if--else) must have a preceding `<if=cond>` or `<else if=cond>`.
+  15 | </>
+  16 |
+  17 | <${custom} x=1>
+```
+
+### Ln 11, Col 4
+```marko
+   9 |
+  10 | <${custom} x=1>
+> 11 |   <if=x></if>
+     |    ^^ The [`<if>` tag](https://markojs.com/docs/reference/core-tag#if--else) requires [body content](https://markojs.com/docs/reference/language#tag-content).
+  12 |   <else>
+  13 |     <@a/>
+  14 |   </else>
+```
+
+### Ln 45, Col 4
+```marko
+  43 |     <@a/>
+  44 |   </if>
+> 45 |   <else-if>
+     |    ^^^^^^^ The [`<else-if>` tag](https://markojs.com/docs/reference/core-tag#if--else) requires a [`value=` attribute](https://markojs.com/docs/reference/language#shorthand-value).
+  46 |     <@b/>
+  47 |   </else-if>
+  48 | </>
+```
+
+### Ln 51, Col 7
+```marko
+  49 |
+  50 | <${custom} x=1>
+> 51 |   <if(x)>
+     |       ^ Tag does not support arguments. Write the condition as a value attribute instead: `<if=condition>`.
+  52 |     <@a/>
+  53 |   </if>
+  54 | </>
+```
+
+### Ln 57, Col 4
+```marko
+  55 |
+  56 | <${custom} x=1>
+> 57 |   <if>
+     |    ^^ The [`<if>` tag](https://markojs.com/docs/reference/core-tag#if--else) requires a [`value=` attribute](https://markojs.com/docs/reference/language#shorthand-value).
+  58 |     <@a/>
+  59 |   </if>
+  60 | </>
+```
+
 ### Ln 4, Col 4
 ```marko
   2 | static const y = 2;

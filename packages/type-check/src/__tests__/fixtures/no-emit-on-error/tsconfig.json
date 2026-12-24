@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    // Without declarations, whether TypeScript emitted a template is known by
+    // the build's exit code and this.
+    "noEmitOnError": true,
+    "strict": true,
+    "target": "ESNext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "outDir": "dist",
+    "rootDir": "src",
+    // Must live in `dist` so the test wiping `dist` fully resets the build.
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] }
+  ],
+  "include": ["src"],
+  // Emits despite its own errors, and so is written.
+  "references": [{ "path": "./emits-on-error" }]
+}

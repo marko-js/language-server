@@ -4,6 +4,7 @@
 <button onClick() {
   [x] = [2];
   ({ a: x } = { a: 3 });
+  ({ x, y = [2] } = { x: 4 });
   [x = 5, ...y] = [1];
   for (x of [1, 2]) {
     console.log(x);

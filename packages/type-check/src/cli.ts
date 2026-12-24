@@ -1,104 +1,61 @@
 #!/usr/bin/env node
 
-import arg from "arg";
-import fs from "fs";
-import color from "kleur";
+import { Project } from "@marko/language-tools";
 import { createRequire } from "module";
 import path from "path";
 
-import run, { Display } from "./run";
+import run from "./run";
 
-const args = arg(
-  {
-    "--project": String,
-    "--display": String,
-    "--generateTrace": String,
-    "--help": Boolean,
-    "--version": Boolean,
-    "-p": "--project",
-    "-d": "--display",
-    "-h": "--help",
-    "-v": "--version",
-  },
-  { permissive: false, argv: process.argv.slice(2) },
-);
+const args = process.argv.slice(2);
+// Read in any case, as `tsc` reads its options.
+const names = args.map((arg) => arg.toLowerCase());
 
-if (args["--help"]) {
-  console.log(`${color.bold(
-    `Usage: ${color.cyan("marko-type-check")} ${color.magenta(
-      `[options]`,
-    )} | ${color.cyan("mtc")} ${color.magenta(`[options]`)}\n`,
-  )}
-A command-line interface for running type checks on .marko, .ts, and .js files.
+if (names.some((name) => /^--?(?:h|help|\?)$/.test(name))) {
+  console.log(`Usage: mtc [project...] [tsc --build options]
 
-${color.bold("Options:")}
-  ${color.yellow("-p, --project")} ${color.magenta(
-    "<path>",
-  )}       Path to the tsconfig or jsconfig file (default: ${color.green(
-    `"./tsconfig.json"`,
-  )} or ${color.green(`"./jsconfig.json"`)})
-  ${color.yellow("-d, --display")} ${color.magenta(
-    "<type>",
-  )}       Set the display type for error output. Choices: ${color.green(
-    `"codeframe"`,
-  )} or ${color.green(`"condensed"`)} (default: ${color.green(`"codeframe"`)})
-  ${color.yellow(
-    "-v, --version",
-  )}              Display the CLI version, Marko version, and TypeScript version
-  ${color.yellow("-h, --help")}                 Display this help text
+Builds TypeScript projects with their .marko files (see the
+"contentMappers" tsconfig option), then writes each template with its types
+stripped next to the emitted JavaScript.
 
-${color.bold("Examples:")}
-  ${color.cyan("marko-type-check")} --project ./tsconfig.json
-  ${color.cyan("mtc")} -p ./jsconfig.json -d condensed -e
+  project   A tsconfig.json or jsconfig.json, or a directory with one (or
+            \`-p <project>\`), any number of them. Defaults to the nearest
+            one from the current directory.
 
-For more information, visit ${color.blue(
-    "https://github.com/marko-js/language-server/tree/main/packages/marko-type-check",
-  )}
-`);
-} else if (args["--version"]) {
-  const require = createRequire(__filename);
-  const getPackageVersion = (id: string) => {
+Requires TypeScript or tsrs 7.1 or later. If both are installed, mtc uses
+tsrs. Any other option goes to \`tsc --build\`, eg
+\`mtc --verbose --force\`.
+\`--clean\` also removes the templates mtc wrote, and \`--dry\` writes none.
+
+https://github.com/marko-js/language-server/tree/main/packages/type-check`);
+} else if (
+  // To `tsc --build`, `-v` is `--verbose`.
+  names[0] === "-v" ||
+  names.some((name) => /^--?version$/.test(name))
+) {
+  // Only first: after a project, `-v` is `tsc --build`'s `--verbose`.
+  // The packages a build in the current directory uses.
+  const require = createRequire(path.join(process.cwd(), "_.js"));
+  const getVersion = (id: string, file: string = `${id}/package.json`) => {
     try {
-      return `${id} v${require(`${id}/package.json`).version}`;
+      return `${id} v${require(file).version}`;
     } catch {
-      return `${id} unknown version`;
+      return `${id} not installed`;
     }
   };
   console.log(
-    `marko-type-check v${require("../package.json").version} (${[
-      getPackageVersion("marko"),
-      getPackageVersion("@marko/compiler"),
-      getPackageVersion("typescript"),
-    ].join(", ")})`,
+    [
+      `@marko/type-check v${createRequire(__filename)("../package.json").version}`,
+      getVersion("marko"),
+      getVersion(
+        "@marko/compiler",
+        Project.resolveCompilerFile(process.cwd(), "package.json"),
+      ),
+      getVersion("typescript"),
+      getVersion("tsrs"),
+    ].join(", "),
   );
 } else {
-  const {
-    "--generateTrace": generateTrace,
-    "--display": display = process.env.CI
-      ? Display.condensed
-      : Display.codeframe,
-  } = args;
-  let { "--project": project } = args;
-
-  if (project) {
-    project = path.resolve(process.cwd(), project);
-    if (!fs.existsSync(project)) {
-      throw new Error(`Project path does not exist: ${project}`);
-    }
-  }
-
-  checkDisplay(display);
-  run({ generateTrace, project, display });
-}
-
-function checkDisplay(
-  display: string | undefined,
-): asserts display is Display | undefined {
-  if (display && (Display as any)[display] === undefined) {
-    throw new Error(
-      `Invalid display option, must be one of: ${Object.values(Display).join(
-        ", ",
-      )}`,
-    );
-  }
+  run({ args }).then((code) => {
+    process.exitCode = code;
+  });
 }

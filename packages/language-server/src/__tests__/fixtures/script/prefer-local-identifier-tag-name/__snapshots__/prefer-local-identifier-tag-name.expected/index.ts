@@ -11,7 +11,6 @@ export default Marko._.template((input: Input) => {
       value: CustomTagA,
     });
     const __marko_internal_tag_2 = Marko._.fallbackTemplate(
-      // @ts-ignore
       TestTagA,
       __marko_internal_module_2().default,
     );
@@ -19,7 +18,6 @@ export default Marko._.template((input: Input) => {
       a: "hello",
     });
     const __marko_internal_tag_3 = Marko._.fallbackTemplate(
-      // @ts-ignore
       TestTagB,
       __marko_internal_module_3().default,
     );
@@ -35,7 +33,6 @@ export default Marko._.template((input: Input) => {
               value: CustomTagB,
             });
           const __marko_internal_tag_5 = Marko._.fallbackTemplate(
-            // @ts-ignore
             TestTagA,
             __marko_internal_module_2().default,
           );
@@ -47,7 +44,6 @@ export default Marko._.template((input: Input) => {
       })(),
     });
     const __marko_internal_tag_6 = Marko._.fallbackTemplate(
-      // @ts-ignore
       TestTagA,
       __marko_internal_module_2().default,
     );

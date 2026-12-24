@@ -32,3 +32,15 @@
   16 | </foo>
 ```
 
+## Diagnostics
+### Ln 8, Col 2
+```marko
+   6 | }>Click me</>
+   7 |
+>  8 | <foo>
+     |  ^^^ Unable to find entry point for [custom tag](https://markojs.com/docs/reference/custom-tag#relative-custom-tags) `<foo>`. Did you mean `<for>`?
+   9 |   <let/y="hello"/>
+  10 |   <button onClick() {
+  11 |     x++;
+```
+

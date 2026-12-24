@@ -1,4 +1,4 @@
-import type { TagDefinition } from "@marko/compiler/babel-utils";
+import type { Tag } from "@marko/compiler/project";
 import path from "path";
 import {
   type CompletionItem,
@@ -16,7 +16,7 @@ export default function getTagNameCompletion({
   range,
   importer,
 }: {
-  tag: TagDefinition;
+  tag: Tag;
   range?: Range;
   importer?: string;
 }): CompletionItem {

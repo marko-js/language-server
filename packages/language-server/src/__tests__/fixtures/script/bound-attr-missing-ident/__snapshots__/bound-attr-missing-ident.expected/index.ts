@@ -7,10 +7,7 @@ export default Marko._.template((input: Input) => {
     const b = Marko._.returned(() => __marko_internal_rendered_1);
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: a,
-      valueChange(
-        // @ts-ignore
-        _a,
-      ) {
+      valueChange(_a) {
         a = _a;
       },
     });

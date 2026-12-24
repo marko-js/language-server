@@ -16,18 +16,11 @@ const openDocs = new Set<TextDocument>();
 const fileExists = new Map<string, boolean>();
 const fileChangeHandlers: Set<FileChangeHandler> = new Set();
 
-export let projectVersion = 0;
-
 export function onFileChange(handler: FileChangeHandler) {
   fileChangeHandlers.add(handler);
 }
 
-/**
- * Seed a document that exists "on disk" but is not open in an editor (eg the
- * bundled `lib.*.d.ts` and Marko type definitions on the browser build). Unlike
- * `doOpen`, it does not mark the document open, so it is not validated or
- * treated as a project root.
- */
+/** A browser host can supply files without opening them for validation. */
 export function preload(uri: string, languageId: string, text: string) {
   if (!docs.has(uri)) {
     docs.set(uri, TextDocument.create(uri, languageId, 0, text));
@@ -89,7 +82,6 @@ export function isOpen(doc: TextDocument) {
 export function doOpen(params: DidOpenTextDocumentParams) {
   const ref = params.textDocument;
   const existingDoc = docs.get(ref.uri);
-  projectVersion++;
 
   if (existingDoc) {
     if (existingDoc.version === ref.version) {
@@ -127,12 +119,24 @@ export function doClose(params: DidCloseTextDocumentParams) {
   const ref = params.textDocument;
   const doc = docs.get(ref.uri);
   if (doc) {
-    projectVersion++;
     openDocs.delete(doc);
 
-    if (URI.parse(ref.uri).scheme !== "file") {
+    const { scheme, fsPath } = URI.parse(ref.uri);
+    if (scheme !== "file") {
       docs.delete(ref.uri);
+    } else if (!isSaved(doc, fsPath)) {
+      // Closed with edits never saved: read from disk when next asked for.
+      docs.delete(ref.uri);
+      emitFileChange(doc);
     }
+  }
+}
+
+function isSaved(doc: TextDocument, fsPath: string) {
+  try {
+    return fs.readFileSync(fsPath, "utf-8") === doc.getText();
+  } catch {
+    return false;
   }
 }
 
@@ -176,8 +180,6 @@ function getLanguageId(uri: string) {
 }
 
 function emitFileChange(doc: TextDocument | undefined) {
-  projectVersion++;
-
   for (const handler of fileChangeHandlers) {
     handler(doc);
   }

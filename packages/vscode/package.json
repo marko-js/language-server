@@ -7,18 +7,17 @@
   "categories": [
     "Programming Languages"
   ],
-  "homepage": "https://github.com/marko-js/language-server/tree/main/clients/vscode/README.md",
+  "homepage": "https://github.com/marko-js/language-server/tree/main/packages/vscode/README.md",
   "bugs": "https://github.com/marko-js/language-server/issues/new?template=bug-report.yml",
   "repository": {
     "type": "git",
-    "url": "https://github.com/marko-js/language-server/tree/main/clients/vscode/"
+    "url": "https://github.com/marko-js/language-server/tree/main/packages/vscode"
   },
   "license": "MIT",
   "publisher": "Marko-JS",
   "main": "./dist/index.js",
   "scripts": {
     "build": "tsx build.mts",
-    "prepare": "mkdir -p ./node_modules; cp -r ./modules/* ./node_modules/",
     "release": "tsx release.mts",
     "test": "tsx test.mts"
   },
@@ -55,7 +54,7 @@
       },
       {
         "command": "marko.restartServer",
-        "title": "Marko: Restart Marko and TS Servers"
+        "title": "Marko: Restart Marko and TypeScript Servers"
       }
     ],
     "configuration": {
@@ -119,33 +118,19 @@
         ],
         "configuration": "./marko.configuration.json"
       }
-    ],
-    "menus": {
-      "commandPalette": [
-        {
-          "command": "typescript.reloadProjects",
-          "when": "editorLangId == marko"
-        }
-      ]
-    },
-    "typescriptServerPlugins": [
-      {
-        "name": "marko-ts-plugin",
-        "enableForWorkspaceTypeScriptVersions": true
-      }
     ]
   },
   "activationEvents": [
     "workspaceContains:**/*.marko"
   ],
   "devDependencies": {
-    "@marko/language-server": "^3.7.0",
+    "@marko/language-server": "^3.7.2",
     "@types/vscode": "~1.116.0",
     "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^4.1.0",
-    "ovsx": "^1.4.0",
-    "tsx": "^4.23.15",
-    "vscode-languageclient": "^11.0.0"
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0",
+    "tsx": "^4.23.16",
+    "vscode-languageclient": "^12.0.0"
   },
   "engines": {
     "vscode": "^1.116.0"

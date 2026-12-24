@@ -15,7 +15,7 @@
   28 |   ${heading} ${size}
   29 | </define>
 > 30 | <Card heading="a" size=1/>
-     |       ^ (property) "heading": string
+     |       ^ (property) heading: string
   31 | //    ^?
   32 | <Card heading=1/>
   33 | <Card heading="a" bogus=1/>
@@ -38,7 +38,7 @@
   10 | //                ^?
   11 | <${input.content} title=1/>
 > 12 | <${input.content} title="a" bogus=1/>
-     |                             ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type '{ title: string; count?: number | undefined; }'.
+     |                             ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type '{ title: string; count?: number | undefined; }'.
   13 | <${input.content}/>
   14 |
   15 | // A body with other params is given arguments.
@@ -49,8 +49,7 @@
   11 | <${input.content} title=1/>
   12 | <${input.content} title="a" bogus=1/>
 > 13 | <${input.content}/>
-     |  ^^^^^^^^^^^^^^^^ Argument of type '{}' is not assignable to parameter of type '{ title: string; count?: number | undefined; }'.
-  Property 'title' is missing in type '{}' but required in type '{ title: string; count?: number | undefined; }'.
+     |  ^^^^^^^^^^^^^^^^ Property 'title' is missing in type '{}' but required in type '{ title: string; count?: number | undefined; }'.
   14 |
   15 | // A body with other params is given arguments.
   16 | <${input.pair}("a", 1)/>

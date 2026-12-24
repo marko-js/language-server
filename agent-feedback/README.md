@@ -55,8 +55,8 @@ pnpm monorepo, four packages under `packages/`: `language-tools` (extraction/ana
 
 **Reproduce a claim.**
 
-- Type-check surface (`mtc`, IDE diagnostics): write a `.marko` file and run `pnpm exec mtc` against it, or add a fixture (below) and read the generated `## Diagnostics` block.
-- Extractor output: the fixture snapshots under `packages/language-server/src/__tests__/__snapshots__/` show what the extractor produced, which is usually faster than reasoning about `packages/language-tools/src/extractors/script/index.ts`.
+- Type-check surface (`tsc`, IDE diagnostics): TypeScript 7 reads templates through the content mapper in `language-tools`. Write a `.marko` file under a tsconfig naming the mapper (eg `packages/language-server/src/__tests__/fixtures/tsconfig.json`) and run `node node_modules/typescript-7/bin/tsc -p <dir> --runExternalCode --noEmit`, or add a fixture (below) and read the generated `## Diagnostics` block, which includes what TypeScript's language server reports.
+- Extractor output: the fixture snapshots under `packages/language-server/src/__tests__/fixtures/**/__snapshots__/` show the mapper's output for each template, which is usually faster than reasoning about `packages/language-tools/src/extractors/script/index.ts`.
 
 **Guard tests.** Fixture directories under `packages/language-server/src/__tests__/fixtures/<kind>/<name>/` holding `.marko` files. `^?` markers in a fixture define hover positions. Snapshots are individual files under a sibling `__snapshots__/<name>.expected/`. Run and update with `pnpm run test:server` (builds `language-tools` + `language-server`, then runs `test:update`). Mocha timeout is 10s.
 

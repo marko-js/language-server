@@ -7,9 +7,21 @@ Server implementation can be found [here](/packages/language-server).
 
 ## How to use
 
+TypeScript features in templates come from TypeScript 7's own tooling, which
+reads `.marko` files through a content mapper: see
+[`@marko/language-tools`](/packages/language-tools#type-checking-marko-with-typescript)
+for the `tsconfig.json` setup and [`@marko/type-check`](/packages/type-check)
+for building a package.
+
 ### VS Code
 
-- install [`Marko VSCode`](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) from the marketplace ([plugin source](clients/vscode))
+- install [`Marko VSCode`](https://marketplace.visualstudio.com/items?itemName=Marko-JS.marko-vscode) from the marketplace ([plugin source](packages/vscode))
+
+### Other editors
+
+Run `marko-language-server` for `.marko` files, and for their TypeScript
+features also TypeScript's language server (`tsc --lsp --stdio`, or tsrs's
+`tsrs --lsp --stdio`, initialized with `{ "runExternalCode": true }`).
 
 ### Emacs
 
@@ -35,25 +47,20 @@ Server implementation can be found [here](/packages/language-server).
 - [`npm i -g @marko/language-server`](https://www.npmjs.com/package/@marko/language-server)
 - run `LSP: Enable Language Server` from the command palette and register `marko-language-server`.
 
-### Atom
-
-- install [`language-marko`](https://atom.io/packages/language-marko) from the atom package registry ([plugin source](https://github.com/marko-js/atom-language-marko))
-
 ## Development
 
-We include a `.vscode` directory that contains launch configurations for developers.
-You can find three settings that will help you get started. The workflow will be
-explained in the following items:
+The `.vscode` directory has launch configurations for working on the extension
+and the server:
 
-- Run `$ pnpm install` installs dependencies for the extension and the server.
-- Run `$ pnpm run watch` to compile and re-compile the client and server in the background on each change.
-- Open this folder in VS Code. In the Debug viewlet, run the 'All' task, this will open a new vscode instance and attach debuggers for the client and server code.
-- Open your Marko project (You can use https://github.com/marko-js-samples/ui-components-playground to experiment as well)
-- Now you can add breakpoints to the client and the server. If you change any code, you might want to restart the debug session so that all your changes get loaded.
+- Run `pnpm install` to install their dependencies.
+- Open this folder in VS Code and run `Develop` from the Run and Debug view. It
+  builds the extension, opens the test fixtures in a new window, and attaches
+  debuggers to the client and server. `Test` debugs the extension's tests.
+- Restart the debug session to load changes to the code.
 
 ## Contributing
 
-Each project in this repository has different guidelines for contributing. Please check the CONTRIBUTING.md file in each project to learn more.
+[AGENTS.md](AGENTS.md) describes how this repository is laid out, built and tested. Add a changeset (`pnpm run change`) for anything that gets released.
 
 ## Code of Conduct
 

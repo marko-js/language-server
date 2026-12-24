@@ -23,10 +23,7 @@ export default Marko._.template((input: Input) => {
       for: "b",
       default: 1,
       value: count,
-      valueChange(
-        // @ts-ignore
-        _count,
-      ) {
+      valueChange(_count) {
         __marko_internal_change__count.count = _count;
       },
       "data-count": 2,

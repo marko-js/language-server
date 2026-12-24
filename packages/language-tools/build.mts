@@ -23,6 +23,16 @@ const opts: BuildOptions = {
 };
 
 await Promise.all([
+  // The content mapper process TypeScript spawns (see package.json).
+  build({
+    ...opts,
+    entryPoints: { "content-mapper": "src/content-mapper/index.ts" },
+    format: "cjs",
+    define: { "import.meta.url": "_importMetaUrl" },
+    banner: {
+      js: `"use strict";\nconst _importMetaUrl = require("url").pathToFileURL(__filename).href;`,
+    },
+  }),
   build({
     ...opts,
     format: "cjs",

@@ -5,7 +5,6 @@
   6 | <div onClick("strange-handler")/>
 > 7 | $ console.log(component.input);
     |                         ^ (property) Marko.Component<Input<T>, unknown>.input: Input<T>
----
 The attributes passed to this instance.
   8 | //                      ^?
 ```

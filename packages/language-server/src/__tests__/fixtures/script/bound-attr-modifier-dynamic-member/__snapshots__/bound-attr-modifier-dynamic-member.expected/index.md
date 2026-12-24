@@ -16,13 +16,11 @@
   2 |
 > 3 | <child value:parseInt:=a["b"]/>
     |               ^ function parseInt(string: string, radix?: number): number
----
-Converts a string to an integer.  
+Converts a string to an integer.
 
-*@param* `string` — A string to convert into a number.  
+*@param* `string` — A string to convert into a number.
 
-*@param* `radix`  
-A value between 2 and 36 that specifies the base of the number in `string`.
+*@param* `radix` — A value between 2 and 36 that specifies the base of the number in `string`.
 If this argument is not supplied, strings with a prefix of '0x' are considered hexadecimal.
 All other strings are considered decimal.
   4 | //      ^?    ^?
@@ -45,8 +43,7 @@ All other strings are considered decimal.
   4 | //      ^?    ^?
   5 |
 > 6 | <child value:Boolean:=a["b"]/>
-    |               ^ var Boolean: BooleanConstructor
-<string>(value?: string | undefined) => boolean
+    |               ^ var Boolean: <string>(value?: string | undefined) => boolean
   7 | //      ^?    ^?
   8 |
 ```

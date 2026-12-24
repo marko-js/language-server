@@ -16,6 +16,12 @@
   2 |
 > 3 | <let/b := a/>
     |           ^ const a: number
+```
+
+---
+
+```typescript
+(property) a: number
   4 | //   ^?   ^?
   5 | <div onClick() {
   6 |   a++;

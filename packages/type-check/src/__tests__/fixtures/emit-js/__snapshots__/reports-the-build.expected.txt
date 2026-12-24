@@ -1,5 +1,12 @@
-exit 0
+exit 2
 
 dist/components/split.component.d.ts
+dist/components/split.component.js
 dist/components/split.d.marko.ts
+dist/components/split.marko
+dist/counter.d.marko.ts
+dist/counter.marko
 dist/generic.d.marko.ts
+dist/generic.marko
+dist/page.d.marko.ts
+dist/page.marko

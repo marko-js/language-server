@@ -17,10 +17,7 @@ export default Marko._.template((input: Input) => {
       //   ^?  ^?
       {
         value: b,
-        valueChange(
-          // @ts-ignore
-          _b,
-        ) {
+        valueChange(_b) {
           __marko_internal_change__b.b = parseInt(_b);
         },
       },
@@ -29,10 +26,7 @@ export default Marko._.template((input: Input) => {
       //      ^?    ^?       ^?
       {
         value: b,
-        valueChange(
-          // @ts-ignore
-          _b,
-        ) {
+        valueChange(_b) {
           __marko_internal_change__b.b = Boolean(_b);
         },
       },

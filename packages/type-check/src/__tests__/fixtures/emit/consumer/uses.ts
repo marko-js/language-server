@@ -1,3 +1,6 @@
+// The mapper's public types must work without Node globals in the consumer.
+import type {} from "@marko/language-tools";
+
 import type { Input as SplitInput } from "./pkg/components/split-component-input.marko";
 import type { Input as SplitLocalInput } from "./pkg/components/split-local-input.marko";
 import GenericNamed, {

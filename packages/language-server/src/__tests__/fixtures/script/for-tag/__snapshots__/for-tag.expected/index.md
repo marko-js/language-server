@@ -317,6 +317,30 @@
   114 | <for|index|>
 ```
 
+### Ln 13, Col 19
+```marko
+  11 | </for>
+  12 |
+> 13 | <for|item, index, all| of=list>
+     |                   ^^^ The [`<for>` tag](https://markojs.com/docs/reference/core-tag#for) only provides `|item, index|` with `of=`, so this parameter is never supplied.
+  14 |   ${item} ${index} ${all}
+  15 | //  ^?      ^?       ^?
+  16 | </for>
+```
+
+### Ln 114, Col 1
+```marko
+  112 |
+  113 |
+> 114 | <for|index|>
+      | ^^^^^^^^^^^^
+> 115 |   Should error
+      | ^^^^^^^^^^^^^^
+> 116 | </for>
+      | ^^^^^^^ The [`<for>` tag](https://markojs.com/docs/reference/core-tag#for) requires an `of=`, `in=`, `to=`, or `until=` attribute.
+  117 |
+```
+
 ### Ln 30, Col 6
 ```marko
   28 | </for>
@@ -333,7 +357,7 @@
   112 |
   113 |
 > 114 | <for|index|>
-      |  ^^^ Argument of type '{}' is not assignable to parameter of type '({ to: number; from?: number | undefined; step?: number | undefined; } | { until: number; from?: number | undefined; step?: number | undefined; } | { in: any; } | { of: any; }) & { by?: string | ((...args: unknown[]) => string | number) | undefined; }'.
+      |  ^^^ Argument of type '{}' is not assignable to parameter of type '({ to: number; from?: number | undefined; step?: number | undefined; } | { until: number; from?: number | undefined; step?: number | undefined; } | { in: any; } | { of: any; }) & { by?: string | ... | undefined; }'.
   115 |   Should error
   116 | </for>
   117 |

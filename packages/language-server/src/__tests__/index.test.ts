@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 
-import type { Diagnostic as CompilerDiagnostic } from "@marko/compiler/babel-utils";
-import { extractCSSModule, Project } from "@marko/language-tools";
+import type {
+  Diagnostic as CompilerDiagnostic,
+  DiagnosticFix,
+} from "@marko/compiler/core";
+import { transform } from "@marko/language-tools";
 import fs from "fs";
 import snapshot from "mocha-snap";
 import path from "path";
@@ -16,6 +19,7 @@ import { TextDocument } from "vscode-languageserver-textdocument";
 // import { bench, run } from "mitata";
 import { URI } from "vscode-uri";
 
+import { getCapabilities } from "../capabilities";
 import MarkoLanguageService, { documents } from "../service";
 import MarkoPlugin from "../service/marko";
 import {
@@ -23,12 +27,7 @@ import {
   getFixCandidates,
 } from "../service/marko/code-actions";
 import { codeFrame } from "./util/code-frame";
-
-Project.setDefaultTypePaths({
-  internalTypesFile:
-    require.resolve("@marko/language-tools/marko.internal.d.ts"),
-  markoTypesFile: require.resolve("marko/index.d.ts"),
-});
+import { TSServer } from "./util/ts-server";
 
 // Advertise client-side code action resolve support so fixes are exercised
 // through the lazy resolve path (`doCodeActions` -> `doCodeActionResolve`).
@@ -42,6 +41,23 @@ MarkoPlugin.initialize?.({
 // const BENCHED = new Set<string>();
 const FIXTURE_DIR = path.join(__dirname, "fixtures");
 const ROOT_DIR = path.join(__dirname, "../../../..");
+const MARKO_DIR = URI.file(
+  path.dirname(require.resolve("marko/package.json")),
+).toString();
+let tsServer: TSServer;
+// The type references every script starts with, and the blank line formatting
+// can leave after them.
+const typeReferencesReg = /^(?:\/\/\/ <reference (?:path|types)=.*\n)+\n?/;
+// TypeScript 7.1 suggests (TS7016) that a content mapped file imported from
+// `node_modules` (eg a core tag) is untyped, though it is typed.
+const untypedModuleBugReg =
+  /^Could not find a declaration file for module '[^']+'\. '[^']*[/\\]node_modules[/\\][^']*' implicitly has an 'any' type\.$/;
+
+before(async () => {
+  tsServer = await TSServer.start(ROOT_DIR);
+});
+
+after(() => tsServer.stop());
 
 for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
   const fixtureSubdir = path.join(FIXTURE_DIR, subdir);
@@ -63,6 +79,7 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
           },
         } as const;
         documents.doOpen(params);
+        tsServer.open(filename, code);
 
         let results = "";
 
@@ -75,19 +92,18 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
             },
             CancellationToken.None,
           );
+          const tsHoverInfo = await tsServer.hover(filename, position);
           const loc = { start: position, end: position };
-
-          let message = "";
-          const contents = hoverInfo?.contents;
-          if (contents) {
-            if (Array.isArray(contents)) {
-              message = "\n" + contents.join("\n  ");
-            } else if (typeof contents === "object") {
-              message = contents.value;
-            } else {
-              message = contents;
-            }
-          }
+          const message = [hoverInfo, tsHoverInfo]
+            .map((hover) => {
+              const contents = hover?.contents;
+              if (!contents) return "";
+              if (Array.isArray(contents)) return "\n" + contents.join("\n  ");
+              if (typeof contents === "object") return contents.value.trim();
+              return contents;
+            })
+            .filter(Boolean)
+            .join("\n");
 
           if (message) {
             results += `### Ln ${position.line + 1}, Col ${
@@ -113,7 +129,8 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
           "$/showScriptOutput"
         ](doc.uri);
         if (scriptOutput) {
-          await snapshot(scriptOutput.content, {
+          // The type references every template starts with are left out.
+          await snapshot(scriptOutput.content.replace(typeReferencesReg, ""), {
             file: path.relative(
               fixtureDir,
               filename.replace(
@@ -143,7 +160,35 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
           });
         }
 
-        const errors = await MarkoLanguageService.doValidate(doc);
+        // TypeScript's diagnostics go after the Marko compiler's and before
+        // the style and html ones.
+        const markoErrors = (await MarkoPlugin.doValidate!(doc)) || [];
+        const otherErrors = (
+          (await MarkoLanguageService.doValidate(doc)) || []
+        ).slice(markoErrors.length);
+        const tsErrors = (await tsServer.diagnostics(filename)).flatMap(
+          (diag) => {
+            if (diag.code !== 18080) return [diag];
+            // Problems in generated code are summarized at the top of the
+            // file, with each listed in the related information.
+            const related = (diag.relatedInformation || [])
+              .map((info) => info.message)
+              .filter((message) => !untypedModuleBugReg.test(message));
+            if (!related.length) return [];
+            return [
+              {
+                ...diag,
+                message: [diag.message, ...related.map((m) => `  - ${m}`)]
+                  .join("\n")
+                  .replace(
+                    /@marko\/language-tools@[^']+/,
+                    "@marko/language-tools",
+                  ),
+              },
+            ];
+          },
+        );
+        const errors = [...markoErrors, ...tsErrors, ...otherErrors];
 
         if (errors && errors.length) {
           results += "## Diagnostics\n";
@@ -153,14 +198,18 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
               start: error.range.start,
               end: error.range.end,
             };
+            const message =
+              typeof error.message === "string"
+                ? error.message
+                : error.message.value;
             results += `### Ln ${loc.start.line + 1}, Col ${
               loc.start.character + 1
             }\n\`\`\`marko\n${codeFrame(
               code,
               // What an editor strikes through.
               error.tags?.includes(DiagnosticTag.Deprecated)
-                ? `${error.message} (struck through)`
-                : error.message,
+                ? `${message} (struck through)`
+                : message,
               loc,
             )}\n\`\`\`\n\n`;
           }
@@ -174,7 +223,7 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
               start: doc.positionAt(0),
               end: doc.positionAt(code.length),
             },
-            context: { diagnostics: errors || [] },
+            context: { diagnostics: [...markoErrors, ...otherErrors] },
           },
           CancellationToken.None,
         );
@@ -197,6 +246,7 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
         }
 
         documents.doClose(params);
+        tsServer.close(filename);
 
         await snapshot(normalizeURIs(results, fixtureDir), {
           file: path.relative(fixtureDir, filename.replace(/\.marko$/, ".md")),
@@ -204,14 +254,15 @@ for (const subdir of fs.readdirSync(FIXTURE_DIR)) {
         });
       }
 
-      // Snapshot the virtual TypeScript produced for any CSS module in the
-      // fixture so the extractor output is covered directly.
+      // The TypeScript the content mapper gives TypeScript for each CSS
+      // module in the fixture.
       for (const filename of loadStyleModuleFiles(fixtureDir)) {
-        const extracted = extractCSSModule({
-          code: fs.readFileSync(filename, "utf-8"),
-          fileName: filename,
-        });
-        await snapshot(extracted.toString(), {
+        const { text } = transform(
+          filename,
+          fs.readFileSync(filename, "utf-8"),
+          { configFileName: "" },
+        );
+        await snapshot(text, {
           file: path.relative(fixtureDir, `${filename}.ts`),
           dir: fixtureDir,
         });
@@ -270,12 +321,61 @@ describe("code action kind filtering", () => {
   });
 });
 
+describe("capabilities", () => {
+  // A client asking one server alone for renames and highlights (eg Zed) has
+  // this server leave them to TypeScript. Capabilities as the client gets them.
+  const capabilitiesFor = (initializationOptions: unknown) =>
+    JSON.parse(
+      JSON.stringify(
+        getCapabilities({ initializationOptions } as InitializeParams),
+      ),
+    );
+  const leaveToTypeScript = ["rename", "documentHighlight"];
+
+  it("leaves rename and highlights to a TypeScript reading templates", () => {
+    for (const typescript of [true, "configured"]) {
+      const capabilities = capabilitiesFor({ typescript, leaveToTypeScript });
+      assert.ok(!("renameProvider" in capabilities));
+      assert.ok(!("documentHighlightProvider" in capabilities));
+      assert.equal(capabilities.documentSymbolProvider, true);
+    }
+    const capabilities = capabilitiesFor({
+      typescript: "configured",
+      leaveToTypeScript: ["rename"],
+    });
+    assert.ok(!("renameProvider" in capabilities));
+    assert.equal(capabilities.documentHighlightProvider, true);
+  });
+
+  it("offers rename and highlights otherwise", () => {
+    for (const options of [
+      undefined,
+      { typescript: "configured" },
+      { typescript: "configured", leaveToTypeScript: [] },
+      { leaveToTypeScript },
+      { typescript: false, leaveToTypeScript },
+    ]) {
+      const capabilities = capabilitiesFor(options);
+      assert.deepEqual(capabilities.renameProvider, { prepareProvider: true });
+      assert.equal(capabilities.documentHighlightProvider, true);
+    }
+  });
+});
+
 describe("diagnostic fix prompts", () => {
   // A compiler fix is either an automatic function fix (`true`) or an
   // interactive `confirm`/`select` prompt. None ship in marko 5 yet, so the
   // prompt mapping is verified here against synthetic diagnostics.
-  const diag = (fix: unknown, label = "msg") =>
-    ({ type: "deprecation", label, loc: false, fix }) as CompilerDiagnostic;
+  const diag = (
+    fix: CompilerDiagnostic["fix"],
+    label = "msg",
+  ): CompilerDiagnostic => ({
+    type: "deprecation",
+    label,
+    file: "index.marko",
+    loc: null,
+    fix,
+  });
 
   it("maps an automatic function fix to a single preferred quick fix", () => {
     assert.deepEqual(getFixCandidates(diag(true, "Use input")), [
@@ -284,14 +384,18 @@ describe("diagnostic fix prompts", () => {
   });
 
   it("maps a confirm prompt to a single non-preferred 'yes' action", () => {
-    const fix = { type: "confirm", message: "Convert?", initialValue: false };
+    const fix: DiagnosticFix = {
+      type: "confirm",
+      message: "Convert?",
+      initialValue: false,
+    };
     assert.deepEqual(getFixCandidates(diag(fix)), [
       { title: "Convert?", value: true, isPreferred: false },
     ]);
   });
 
   it("maps a select prompt to one non-preferred action per option", () => {
-    const fix = {
+    const fix: DiagnosticFix = {
       type: "select",
       message: "Pick",
       options: [{ value: "a", label: "Option A" }, { value: "b" }],
@@ -331,6 +435,7 @@ function normalizeURIs(text: string, fixtureDir: string) {
   return (
     text
       .replaceAll(URI.file(fixtureDir).toString(), "<fixture>")
+      .replaceAll(MARKO_DIR + "/", "<marko>/")
       .replaceAll(URI.file(ROOT_DIR).toString(), "<root>")
       // A compiler's message names files by their path.
       .replaceAll(fixtureDir, "<fixture>")
@@ -346,13 +451,19 @@ export function* loadMarkoFiles(dir: string): Generator<string> {
       if (file.endsWith(".marko")) {
         yield file;
       }
-    } else if (stat.isDirectory() && entry !== "__snapshots__") {
+    } else if (
+      stat.isDirectory() &&
+      entry !== "__snapshots__" &&
+      entry !== "node_modules"
+    ) {
       yield* loadMarkoFiles(file);
     }
   }
 }
 
+// The extensions the fixtures' tsconfig names the content mapper for.
 const STYLE_MODULE_REG = /\.module\.(?:css|scss|less)$/;
+
 function* loadStyleModuleFiles(dir: string): Generator<string> {
   for (const entry of fs.readdirSync(dir)) {
     const file = path.join(dir, entry);
@@ -361,7 +472,11 @@ function* loadStyleModuleFiles(dir: string): Generator<string> {
       if (STYLE_MODULE_REG.test(file)) {
         yield file;
       }
-    } else if (stat.isDirectory() && entry !== "__snapshots__") {
+    } else if (
+      stat.isDirectory() &&
+      entry !== "__snapshots__" &&
+      entry !== "node_modules"
+    ) {
       yield* loadStyleModuleFiles(file);
     }
   }

@@ -15,10 +15,7 @@ const OneOrTwo = Marko._.template((input: Input) => {
     );
     var __marko_internal_return = Marko._.returnTag({
       value: x as 1 | 2,
-      valueChange(
-        // @ts-ignore
-        _x,
-      ) {
+      valueChange(_x) {
         __marko_internal_change__x.x = _x;
       },
     });

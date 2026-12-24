@@ -23,7 +23,7 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { nested };
+              readonly [Marko._.scope] = { nested: nested };
               declare return: Return;
               constructor(_?: Return) {}
             })();

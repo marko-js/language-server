@@ -12,10 +12,7 @@ export default Marko._.template((input: Input) => {
       value: a["b"],
       valueChange:
         a[`${"b"}Change`] &&
-        ((
-          // @ts-ignore
-          _,
-        ) => {
+        ((_) => {
           a[`${"b"}Change`](parseInt(_));
         }),
     });
@@ -25,10 +22,7 @@ export default Marko._.template((input: Input) => {
         value: a["b"],
         valueChange:
           a[`${"b"}Change`] &&
-          ((
-            // @ts-ignore
-            _,
-          ) => {
+          ((_) => {
             a[`${"b"}Change`](Boolean(_));
           }),
       },

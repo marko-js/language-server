@@ -4,7 +4,7 @@
    5 | class {
    6 |   declare state: {
 >  7 |     name: T;
-     |           ^ (type parameter) T in Component<T extends string>
+     |           ^ (type parameter) T extends string in Component<T extends string>
    8 | //        ^?
    9 |   }
   10 |   onCreate(input: Input<T>) {
@@ -15,7 +15,7 @@
    9 |   }
   10 |   onCreate(input: Input<T>) {
 > 11 |     this.state = { name: input.name };
-     |                                ^ (property) Input<T>.name: T extends string
+     |                                ^ (property) Input<T>.name: T
   12 | //                             ^?
   13 |   }
   14 |   onMount() {
@@ -26,7 +26,7 @@
   13 |   }
   14 |   onMount() {
 > 15 |     this.state.name;
-     |                ^ (property) name: T extends string
+     |                ^ (property) name: T
   16 | //             ^?
   17 |   }
   18 | }
@@ -37,7 +37,7 @@
   18 | }
   19 |
 > 20 | -- ${state.name}
-     |            ^ (property) name: T extends string
+     |            ^ (property) name: T
   21 | //         ^?
 ```
 

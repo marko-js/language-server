@@ -14,15 +14,13 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void a;
     {
       const b = Marko._.returned(() => __marko_internal_rendered_2);
       const __marko_internal_rendered_2 = __marko_internal_module_1().default._(
         {
           value: a,
-          valueChange(
-            // @ts-ignore
-            _a,
-          ) {
+          valueChange(_a) {
             __marko_internal_change__a.a = _a;
           },
         },
@@ -32,6 +30,7 @@ export default Marko._.template((input: Input) => {
         "value",
         __marko_internal_rendered_2,
       );
+      void b;
       Marko._.renderNativeTag("div")(
         //   ^?   ^?
         {
