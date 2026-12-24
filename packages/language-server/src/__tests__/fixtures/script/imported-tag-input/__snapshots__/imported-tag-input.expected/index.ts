@@ -32,17 +32,17 @@ export default Marko._.template((input: Input) => {
       bogus: 1,
     },
   );
-  const __marko_internal_tag_1 = Flat;
+  const __marko_internal_tag_1 = Marko._.given(Flat)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_1)({
     title: "x",
     bogus: 1,
   });
-  const __marko_internal_tag_2 = ShortFlat;
+  const __marko_internal_tag_2 = Marko._.given(ShortFlat)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_2)({
     title: "x",
     bogus: 1,
   });
-  const __marko_internal_tag_3 = Flat;
+  const __marko_internal_tag_3 = Marko._.given(Flat)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_3)({
     title: "x",
     bogus: 1,
@@ -60,7 +60,7 @@ export default Marko._.template((input: Input) => {
       },
     },
   );
-  const __marko_internal_tag_4 = Flat;
+  const __marko_internal_tag_4 = Marko._.given(Flat)[0];
   Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
     input["@nope"];
   });
@@ -71,7 +71,7 @@ export default Marko._.template((input: Input) => {
       [Symbol.iterator]: Marko._.any,
     },
   });
-  const __marko_internal_tag_5 = Flat;
+  const __marko_internal_tag_5 = Marko._.given(Flat)[0];
   Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
     input["@nope"];
   });
@@ -88,11 +88,11 @@ export default Marko._.template((input: Input) => {
       count: 1,
     },
   );
-  const __marko_internal_tag_6 = Flat;
+  const __marko_internal_tag_6 = Marko._.given(Flat)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_6)({
     count: 1,
   });
-  const __marko_internal_tag_7 = Flat;
+  const __marko_internal_tag_7 = Marko._.given(Flat)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_7)({
     count: 1,
   });
@@ -104,7 +104,7 @@ export default Marko._.template((input: Input) => {
         title: "x",
       },
     );
-    const __marko_internal_tag_9 = Flat;
+    const __marko_internal_tag_9 = Marko._.given(Flat)[0];
     {
       const imported = Marko._.returned(() => __marko_internal_rendered_9);
       const __marko_internal_rendered_9 = Marko._.renderDynamicTag(
@@ -112,7 +112,7 @@ export default Marko._.template((input: Input) => {
       )({
         title: "x",
       });
-      const __marko_internal_tag_10 = Flat;
+      const __marko_internal_tag_10 = Marko._.given(Flat)[0];
       {
         const dynamic = Marko._.returned(() => __marko_internal_rendered_10);
         const __marko_internal_rendered_10 = Marko._.renderDynamicTag(
@@ -138,7 +138,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_11 = Gen;
+        const __marko_internal_tag_11 = Marko._.given(Gen)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_11)({
           items: [{ id: "b" }],
           [Marko._.contentFor(__marko_internal_tag_11)]: ({ item }) => {
@@ -146,7 +146,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_12 = Gen;
+        const __marko_internal_tag_12 = Marko._.given(Gen)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_12)({
           items: [{ id: "c" }],
           [Marko._.contentFor(__marko_internal_tag_12)]: ({ item }) => {
@@ -169,14 +169,16 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { discoveredHoisted };
+                readonly [Marko._.scope] = {
+                  discoveredHoisted: discoveredHoisted,
+                };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
             }
           },
         });
-        const __marko_internal_tag_15 = Gen;
+        const __marko_internal_tag_15 = Marko._.given(Gen)[0];
         const __marko_internal_rendered_15 = Marko._.renderDynamicTag(
           __marko_internal_tag_15,
           Marko._.signature(__marko_internal_tag_15),
@@ -193,14 +195,14 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { importedHoisted };
+                readonly [Marko._.scope] = { importedHoisted: importedHoisted };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
             }
           },
         });
-        const __marko_internal_tag_17 = Gen;
+        const __marko_internal_tag_17 = Marko._.given(Gen)[0];
         const __marko_internal_rendered_17 = Marko._.renderDynamicTag(
           __marko_internal_tag_17,
           Marko._.signature(__marko_internal_tag_17),
@@ -217,7 +219,7 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { dynamicHoisted };
+                readonly [Marko._.scope] = { dynamicHoisted: dynamicHoisted };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
@@ -255,7 +257,7 @@ export default Marko._.template((input: Input) => {
             },
           },
         );
-        const __marko_internal_tag_19 = Rec;
+        const __marko_internal_tag_19 = Marko._.given(Rec)[0];
         Marko._.attrTagNames(__marko_internal_tag_19, (input) => {
           input["@group"];
           Marko._.nestedAttrTagNames(input["@group"], (input) => {
@@ -274,7 +276,7 @@ export default Marko._.template((input: Input) => {
             [Symbol.iterator]: Marko._.any,
           },
         });
-        const __marko_internal_tag_20 = Rec;
+        const __marko_internal_tag_20 = Marko._.given(Rec)[0];
         Marko._.attrTagNames(__marko_internal_tag_20, (input) => {
           input["@group"];
           Marko._.nestedAttrTagNames(input["@group"], (input) => {
@@ -294,9 +296,9 @@ export default Marko._.template((input: Input) => {
           },
         });
         __marko_internal_module_5().default._({});
-        const __marko_internal_tag_21 = Rec;
+        const __marko_internal_tag_21 = Marko._.given(Rec)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_21)({});
-        const __marko_internal_tag_22 = Rec;
+        const __marko_internal_tag_22 = Marko._.given(Rec)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_22)({});
         __marko_internal_module_3().default._<{ id: string }>({
           items: [{ id: 1 }],
@@ -306,7 +308,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_23 = Gen;
+        const __marko_internal_tag_23 = Marko._.given(Gen)[0];
         Marko._.renderDynamicTag(
           Marko._.signature(__marko_internal_tag_23)<{ id: string }>,
         )({
@@ -316,7 +318,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_24 = flag ? Flat : Rec;
+        const __marko_internal_tag_24 = Marko._.given(flag ? Flat : Rec)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_24)(
           // A name that is one of several tags takes any of their inputs (and does not
           // report unknown attributes)
@@ -325,11 +327,11 @@ export default Marko._.template((input: Input) => {
             bogus: 1,
           },
         );
-        const __marko_internal_tag_25 = flag ? Flat : "div";
+        const __marko_internal_tag_25 = Marko._.given(flag ? Flat : "div")[0];
         Marko._.renderDynamicTag(__marko_internal_tag_25)({
           title: "x",
         });
-        const __marko_internal_tag_26 = flag ? Flat : Gen;
+        const __marko_internal_tag_26 = Marko._.given(flag ? Flat : Gen)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_26)({
           title: "x",
         });

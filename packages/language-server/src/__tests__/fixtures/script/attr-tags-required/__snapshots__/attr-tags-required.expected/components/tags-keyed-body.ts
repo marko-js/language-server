@@ -12,7 +12,7 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: input.renderBody,
     });
-    const __marko_internal_tag_2 = body;
+    const __marko_internal_tag_2 = Marko._.given(body)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)({});
     var __marko_internal_hoist__body = body;
   }

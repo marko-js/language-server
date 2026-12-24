@@ -1,0 +1,6 @@
+exit 0
+
+dist/a/a.d.marko.ts
+dist/a/a.marko
+dist/b/b.d.marko.ts
+dist/b/b.marko

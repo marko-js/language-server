@@ -1,0 +1,5 @@
+export type Input =
+  | { mode: "custom"; content: Marko.Body<[number]> }
+  | { mode: "text"; text: string };
+<if=(input.mode === "custom")><${input.content}(1)/></if>
+<else>${input.text}</else>

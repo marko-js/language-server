@@ -10,19 +10,23 @@ export default Marko._.template((input: Input) => {
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: CustomTagA,
     });
-    const __marko_internal_tag_2 = Marko._.fallbackTemplate(
-      // @ts-ignore
-      TestTagA,
-      __marko_internal_module_2().default,
-    );
+    const __marko_internal_tag_2 = Marko._.given(
+      Marko._.fallbackTemplate(
+        // @ts-ignore
+        TestTagA,
+        __marko_internal_module_2().default,
+      ),
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)({
       a: "hello",
     });
-    const __marko_internal_tag_3 = Marko._.fallbackTemplate(
-      // @ts-ignore
-      TestTagB,
-      __marko_internal_module_3().default,
-    );
+    const __marko_internal_tag_3 = Marko._.given(
+      Marko._.fallbackTemplate(
+        // @ts-ignore
+        TestTagB,
+        __marko_internal_module_3().default,
+      ),
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_3)({
       b: "hello",
     });
@@ -34,11 +38,13 @@ export default Marko._.template((input: Input) => {
             __marko_internal_module_1().default._({
               value: CustomTagB,
             });
-          const __marko_internal_tag_5 = Marko._.fallbackTemplate(
-            // @ts-ignore
-            TestTagA,
-            __marko_internal_module_2().default,
-          );
+          const __marko_internal_tag_5 = Marko._.given(
+            Marko._.fallbackTemplate(
+              // @ts-ignore
+              TestTagA,
+              __marko_internal_module_2().default,
+            ),
+          )[0];
           Marko._.renderDynamicTag(__marko_internal_tag_5)({
             a: "hello",
           });
@@ -46,11 +52,13 @@ export default Marko._.template((input: Input) => {
         }
       })(),
     });
-    const __marko_internal_tag_6 = Marko._.fallbackTemplate(
-      // @ts-ignore
-      TestTagA,
-      __marko_internal_module_2().default,
-    );
+    const __marko_internal_tag_6 = Marko._.given(
+      Marko._.fallbackTemplate(
+        // @ts-ignore
+        TestTagA,
+        __marko_internal_module_2().default,
+      ),
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_6)({
       a: "hello",
     });

@@ -1,0 +1,20 @@
+// Beside a `renderBody`, `content` is an attribute as any other.
+class {}
+export interface Input {
+  tip: Marko.AttrTag<{ content: string; renderBody: Marko.Body<[number]> }>;
+  help: Marko.AttrTag<
+    | { content: string; renderBody?: never }
+    | { content?: never; renderBody: Marko.Body<[number]> }
+  >;
+  label?: Marko.Template<{ text?: string; renderBody: Marko.Body }>;
+}
+<span title=input.tip.content>
+  <${input.tip}(1)/>
+  <${input.tip}("1")/>
+</span>
+<if(input.help.renderBody)>
+  <${input.help}(1)/>
+  <${input.help}("1")/>
+</if>
+<${input.label} text="a">Label</>
+<${input.label} content="a">Label</>

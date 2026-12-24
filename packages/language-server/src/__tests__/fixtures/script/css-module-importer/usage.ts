@@ -1,5 +1,5 @@
-// A plain TS importer must be left to the user's own CSS module resolution,
-// not silently bound to Marko's virtual module typing.
+// A plain TS importer gets the same CSS module type as a template, from the
+// content mapper the fixtures' tsconfig names for `.module.css`.
 import styles from "./styles.module.css";
 
 export const cls = styles.button;

@@ -17,6 +17,15 @@
   4 |
 ```
 
+### Ln 2, Col 4
+```marko
+  1 | export interface Input {
+> 2 |   %: string;
+    |    ^ Expression expected.
+  3 | }
+  4 |
+```
+
 ### Ln 3, Col 1
 ```marko
   1 | export interface Input {

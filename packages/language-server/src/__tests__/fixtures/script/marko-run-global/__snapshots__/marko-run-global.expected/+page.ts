@@ -5,7 +5,7 @@ export default Marko._.template((input: Input) => {
   const state = Marko._.state(component);
   const out = Marko._.any as Marko.Out;
   const $signal = Marko._.any as AbortSignal;
-  const $global = Marko._.any as Run.Context;
+  const $global = Marko._.any as [Run.Context, typeof import("@marko/run")][0];
   Marko._.renderNativeTag("div")(
     // A route's `$global` is the context `@marko/run` generates for it.
     {

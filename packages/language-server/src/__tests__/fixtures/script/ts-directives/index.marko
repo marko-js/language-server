@@ -1,0 +1,66 @@
+// @ts-ignore
+<input bogus=1/>
+
+// Up to the tag's content.
+// @ts-ignore
+<div bogus=1>
+  ${missing}
+</div>
+
+<!-- @ts-expect-error an html comment -->
+<input
+  bogus=1
+/>
+
+// @ts-ignore
+<if=missing>
+  ${missing}
+</if>
+// @ts-ignore
+<else if=missing>
+  ${missing}
+</else>
+
+// @ts-ignore
+<for|item| of=[1] bogus=1>
+  ${item.missing}
+</for>
+
+// @ts-expect-error
+<input value="nothing to expect"/>
+
+// Not its body, as for any tag.
+// @ts-ignore
+<script>
+  missing();
+</script>
+
+// @ts-expect-error
+<let/count: string = 1>
+
+// Its attributes' too, but not those of its attribute tags.
+// @ts-ignore
+<field value=missing valueChange=missing>
+  <@hint text=missing/>
+</field>
+
+// One is for the next line, not one after it.
+<div>
+  // @ts-ignore
+  Hello <a href=missing>Link</a>
+</div>
+<div>
+  // @ts-ignore
+  // Why.
+  Hello ${missing}
+</div>
+<div>
+  // @ts-ignore
+  Hello
+  <a href=missing>Link</a>
+</div>
+<div>
+  // @ts-ignore
+  Hello
+  ${missing}
+</div>

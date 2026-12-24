@@ -20,7 +20,7 @@ export default Marko._.template((input: Input) => {
             });
             return () => {
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { searchInput };
+                readonly [Marko._.scope] = { searchInput: searchInput };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();

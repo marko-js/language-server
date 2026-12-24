@@ -112,6 +112,27 @@
 ```
 
 ## Diagnostics
+### Ln 2, Col 8
+```marko
+  1 | <div>
+> 2 |   <let/{ a, b, c = "default" as const, nested: { d }, "some-alias": e, ["computed"]: f, ...g } = {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ The [`<let>` tag](https://markojs.com/docs/reference/core-tag#let) variable cannot be destructured.
+  3 |     a: 1,
+  4 |     b: "hello!",
+  5 |     c: undefined,
+```
+
+### Ln 17, Col 8
+```marko
+  15 |   } as const/>
+  16 |
+> 17 |   <let/[h, i, , ...j]=[1, 2, 3, 4, 5] as const/>
+     |        ^^^^^^^^^^^^^^ The [`<let>` tag](https://markojs.com/docs/reference/core-tag#let) variable cannot be destructured.
+  18 |   ${() => {
+  19 |     a;
+  20 |   //^?
+```
+
 ### Ln 8, Col 15
 ```marko
    6 |     nested: {

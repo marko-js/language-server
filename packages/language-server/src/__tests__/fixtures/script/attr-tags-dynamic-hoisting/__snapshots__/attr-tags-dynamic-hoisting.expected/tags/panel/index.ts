@@ -14,7 +14,7 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
       of: input.section,
     },
     (section) => {
-      const __marko_internal_tag_1 = section.content;
+      const __marko_internal_tag_1 = Marko._.given(section.content)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_1)({});
       return Marko._.voidReturn;
     },

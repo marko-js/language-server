@@ -63,7 +63,7 @@
 > 23 |   <else>
      | ^^^^^^^^^^^^^
 > 24 |     <@b w=1/>
-     | ^^^^^^^^ Type '{ a: { content: ({ n }: { n: number; }) => Void; [Symbol.iterator]: any; } | { v: number; [Symbol.iterator]: any; }; } | { b: { w: string; [Symbol.iterator]: any; }; } | { ...; }' is not assignable to type 'Partial<Input>'.
+     | ^^^^^^^^ Type '{ a: { content: ({ n }: { n: number; }) => Void; [Symbol.iterator]: any; } | { v: number; [Symbol.iterator]: any; }; } | { b: { w: string; [Symbol.iterator]: any; }; } | ...' is not assignable to type 'Partial<Input>'.
   Type '{ b: { w: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
     Types of property 'b' are incompatible.
       Type '{ w: number; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ w?: string | undefined; }>'.
@@ -80,9 +80,7 @@
   34 |     </for>
   35 |     <if=(i > 1)>
 > 36 |       <@b w=String(i) bogus=1/>
-     |                       ^^^^^ Type '{ b: { w: string; bogus: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'b' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ w?: string | undefined; }>'.
+     |                       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ w?: string | undefined; }>'.
   37 |     </if>
   38 |   </for>
   39 |   <if=flag>
@@ -93,7 +91,7 @@
   41 |       <@a|{ n }| v=i>${n}</@a>
   42 | //                     ^?
 > 43 |       <@b nope=i/>
-     |           ^^^^ Object literal may only specify known properties, and '"nope"' does not exist in type 'AttrTag<{ w?: string | undefined; }>'.
+     |           ^^^^ Object literal may only specify known properties, and 'nope' does not exist in type 'AttrTag<{ w?: string | undefined; }>'.
   44 |     </for>
   45 |   </if>
   46 | </edge-menu>
@@ -115,9 +113,7 @@
   57 |     <@item>
   58 |       <if=flag>
 > 59 |         <@row label=String(i) bogus=1/>
-     |                               ^^^^^ Type '{ row: { label: string; bogus: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<AttrTag<{ row?: AttrTag<{ label: string; }> | undefined; content?: Body<[], void> | undefined; }>>'.
-  Types of property 'row' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ label: string; }>'.
+     |                               ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ label: string; }>'.
   60 |       </if>
   61 |     </@item>
   62 |   </for>

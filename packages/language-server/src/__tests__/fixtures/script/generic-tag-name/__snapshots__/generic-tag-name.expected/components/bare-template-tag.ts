@@ -11,12 +11,12 @@ const Input = Marko._.templateOf(
     const out = Marko._.any as Marko.Out;
     const $signal = Marko._.any as AbortSignal;
     const $global = Marko._.any as Marko.Global;
-    const __marko_internal_tag_1 = input.tag;
+    const __marko_internal_tag_1 = Marko._.givenOrContent(input.tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_1)({
       foo: 1,
       [Marko._.contentFor(__marko_internal_tag_1)]: Marko._.voidBody,
     });
-    const __marko_internal_tag_2 = input.tag;
+    const __marko_internal_tag_2 = Marko._.given(input.tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
       input["@item"];
       input["@item"];
@@ -39,12 +39,12 @@ const Input = Marko._.templateOf(
         },
       ],
     });
-    const __marko_internal_tag_3 = Tag;
+    const __marko_internal_tag_3 = Marko._.givenOrContent(Tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_3)({
       foo: 1,
       [Marko._.contentFor(__marko_internal_tag_3)]: Marko._.voidBody,
     });
-    const __marko_internal_tag_4 = Tag;
+    const __marko_internal_tag_4 = Marko._.given(Tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
       input["@item"];
       input["@item"];

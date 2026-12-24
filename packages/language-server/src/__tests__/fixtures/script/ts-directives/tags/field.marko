@@ -1,0 +1,7 @@
+export interface Input {
+  value: string;
+  valueChange:
+    ((value: string) => void) | ((value: string, event: Event) => void);
+}
+
+<input value=input.value>

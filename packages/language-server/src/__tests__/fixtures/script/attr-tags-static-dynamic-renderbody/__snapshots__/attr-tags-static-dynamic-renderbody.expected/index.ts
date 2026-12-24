@@ -10,7 +10,7 @@ export default Marko._.template((input: Input) => {
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: false,
     });
-    const __marko_internal_tag_2 = custom;
+    const __marko_internal_tag_2 = Marko._.givenOrContent(custom)[0];
     Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
       input["@header"];
       input["@footer"];

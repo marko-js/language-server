@@ -26,7 +26,7 @@
   12 |     console.log(y);
   13 | //              ^?
 > 14 |     console.log(input.name);
-     |                       ^ (property) Input<T>.name: T extends string
+     |                       ^ (property) Input<T>.name: T
   15 | //                    ^?
   16 |
   17 |     const resolved = await promise;
@@ -44,6 +44,17 @@
 ```
 
 ## Diagnostics
+### Ln 21, Col 5
+```marko
+  19 |     //          ^?
+  20 |     x = 2;
+> 21 |     y = "bye";
+     |     ^^^^^^^^^ y is readonly and cannot be mutated.
+  22 |   </script>
+  23 | </div>
+  24 |
+```
+
 ### Ln 21, Col 5
 ```marko
   19 |     //          ^?

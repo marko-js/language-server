@@ -17,6 +17,7 @@ import type {
   DocumentHighlightParams,
   DocumentLink,
   DocumentLinkParams,
+  DocumentSymbol,
   DocumentSymbolParams,
   GenericRequestHandler,
   Hover,
@@ -28,17 +29,16 @@ import type {
   Range,
   ReferenceParams,
   RenameParams,
-  SymbolInformation,
   TextEdit,
   WorkspaceEdit,
 } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 
 export type Result<V> = Promise<V | void> | V | void;
-type Handler<P, R> = (
+export type Handler<P, R> = (
   doc: TextDocument,
-  params: P extends null ? CancellationToken : P,
-  token: P extends null ? never : CancellationToken,
+  params: P,
+  token: CancellationToken,
 ) => Result<R>;
 
 export type Plugin = {
@@ -66,7 +66,7 @@ export type Plugin = {
     Location | LocationLink | (Location | LocationLink)[]
   >;
   findReferences: Handler<ReferenceParams, Location[]>;
-  findDocumentSymbols: Handler<DocumentSymbolParams, SymbolInformation[]>;
+  findDocumentSymbols: Handler<DocumentSymbolParams, DocumentSymbol[]>;
   findDocumentLinks: Handler<DocumentLinkParams, DocumentLink[]>;
   findDocumentHighlights: Handler<DocumentHighlightParams, DocumentHighlight[]>;
   findDocumentColors: Handler<DocumentColorParams, ColorInformation[]>;

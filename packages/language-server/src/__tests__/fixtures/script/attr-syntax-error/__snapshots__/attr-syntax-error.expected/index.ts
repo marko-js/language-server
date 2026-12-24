@@ -1,4 +1,4 @@
-export interface Input {}
+  export interface Input {}
 export type Component = Marko.Component<Input>;
 export default Marko._.template((input: Input) => {
   const component = Marko._.any as Component;
@@ -9,11 +9,11 @@ export default Marko._.template((input: Input) => {
 Marko._.renderNativeTag("div")({
 "data-x": #2
 ,
-});
+  });
 Marko._.renderNativeTag("div")({
-"onClick"(a, %b){
+onClick(a, %b){
   console.log(#hello!);
 },
-});
+  });
 Marko._.noop({ component, state, out, input, $global, $signal });
 }, Marko.Component);

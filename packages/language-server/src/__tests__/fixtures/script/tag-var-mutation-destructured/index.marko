@@ -1,0 +1,22 @@
+export interface Input {
+  value: number;
+  valueChange: (value: number) => void;
+  nested: { "some-key": string; "some-keyChange": (value: string) => void };
+  list: number[];
+  group?: { size: number; sizeChange: (size: number) => void };
+}
+
+// Assigning a variable of a pattern calls the change handler beside it.
+<const/{ value, nested: { "some-key": key }, list: [first], ...rest }=input>
+<const/{ group: { size } = { size: 1 } }=input>
+<counter/{ count: total }/>
+
+<button onClick() { total = 1; total++; value += 1; key = "a"; size = 2 }>
+  ${total} ${value} ${key} ${size}
+</button>
+<button onClick() { total = "a"; value = "a"; key = 1; size = "a" }>wrong</button>
+<button onClick() { first = 1; rest = {} }>${first} ${rest} no handler</button>
+
+// Marko does not allow assigning a variable above its tag.
+<button onClick() { later = 2 }>${later}</button>
+<let/later=1>

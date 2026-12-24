@@ -3,7 +3,7 @@ export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
   const $global = Marko._.any as Marko.Global;
   const nested = Marko._.hoist(() => __marko_internal_hoist__nested);
-  const __marko_internal_tag_1 = Marko._.interpolated`foo`;
+  const __marko_internal_tag_1 = Marko._.given(Marko._.interpolated`foo`)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@section"];
     input["@section"];
@@ -23,7 +23,7 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { nested };
+              readonly [Marko._.scope] = { nested: nested };
               declare return: Return;
               constructor(_?: Return) {}
             })();

@@ -7,13 +7,17 @@ export default Marko._.template(
     const $signal = /** @type {AbortSignal} */ (Marko._.any);
     const $global = /** @type {Marko.Global} */ (Marko._.any);
     const count = Marko._.hoist(() => __marko_internal_hoist__count);
-    const __marko_internal_tag_1 = Marko._.interpolated`missing-template`;
+    const __marko_internal_tag_1 = Marko._.given(
+      Marko._.interpolated`missing-template`,
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_1)(
       // A tag whose taglib entry fails to load is reported on the tag, and the
       // rest of the template is still read.
       {},
     );
-    const __marko_internal_tag_2 = Marko._.interpolated`broken-json`;
+    const __marko_internal_tag_2 = Marko._.given(
+      Marko._.interpolated`broken-json`,
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)({});
     __marko_internal_module_1().default._({
       label: "a",

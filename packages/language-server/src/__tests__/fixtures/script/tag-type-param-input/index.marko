@@ -1,0 +1,19 @@
+import Formatted from "<formatted>"
+export interface Input<T extends { id: number }> {
+  data: T;
+  row: Marko.Body<[T & { format: (value: T) => string; index?: number }]>;
+  as?: Marko.Template<T & { format: (value: T) => string }>;
+}
+
+// A type parameter's value is taken, and what else is given keeps its types.
+<Formatted<T> ...input.data format=(value) => value.id.toFixed()/>
+//                                   ^?
+<Formatted<T> ...input.data format=(value) => value.missing/>
+<Formatted<T> ...input.data format=(value) => "" size="a"/>
+<Formatted<T> ...input.data/>
+<${input.row} ...input.data format=(value) => value.id.toFixed() index=1/>
+//                                  ^?
+<${input.row} ...input.data format=(value) => value.missing index="a"/>
+<${input.as} ...input.data format=(value) => value.id.toFixed()/>
+//                                 ^?
+<${input.as} ...input.data format=(value) => value.missing/>

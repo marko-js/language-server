@@ -1,56 +1,84 @@
-import { getLines, getLocation, getPosition, type Range } from "../../parser";
-import {
-  type Extracted,
-  Extractor,
-  type ExtractorSource,
-} from "../../util/extractor";
-import { findStyleSelectors } from "../../util/find-style-selectors";
-import { normalizePath } from "../../util/normalize-path";
+import { SpanMapFeature } from "../../content-mapper/protocol";
+import type { Range } from "../../parser";
+import type { SpanMapWriter } from "../../util/span-map-writer";
+import { ScriptLang } from "../script/script-lang";
 
-export interface ExtractCSSModuleOptions {
-  code: string;
-  fileName: string;
-}
+const identifierReg = /^[A-Za-z_$][\w$]*$/;
 
-/**
- * Produce a virtual TypeScript module typing a CSS module's default export as
- * an object of its class/id names. The type is exported directly (not via a
- * named `const`) so no internal binding name leaks into hover/go-to-definition,
- * and each name is mapped back to every selector it was defined at.
- */
-export function extractCSSModule(opts: ExtractCSSModuleOptions): Extracted {
-  const { code, fileName } = opts;
-  const extractor = new Extractor(createSource(code, fileName));
+/** What a selector serves: finding and renaming the class/id it declares. */
+const selectorFeatures =
+  SpanMapFeature.Hover |
+  SpanMapFeature.Definition |
+  SpanMapFeature.References |
+  SpanMapFeature.DocumentHighlights |
+  SpanMapFeature.Rename;
 
-  extractor.write("export default {} as unknown as ");
-  writeStyleModuleType(extractor, findStyleSelectors(code));
-  extractor.write(";\n");
-
-  return extractor.end();
-}
+/** What links a selector to the others of its name. */
+const linkFeatures =
+  SpanMapFeature.References |
+  SpanMapFeature.DocumentHighlights |
+  SpanMapFeature.Rename;
 
 /**
- * Write an object type whose properties are the given CSS module class/id
- * names, each source-mapped to the selector(s) it was defined at. Shared by the
- * standalone `.module.css` extractor and the embedded `<style/var>` extractor.
+ * Write `value` (of type `any`) as a CSS module: an object of the class and id
+ * names in it.
  */
-export function writeStyleModuleType(
-  extractor: Extractor,
+export function writeStyleModule(
+  writer: SpanMapWriter,
+  selectors: Map<string, Range[]>,
+  value: string,
+  lang: ScriptLang,
+) {
+  // Declared at each of its selectors, a name is a property for each: one
+  // that is used at each too is found and renamed at all of them, from any.
+  const linked = [...selectors].filter(
+    ([name, ranges]) => ranges.length > 1 || !identifierReg.test(name),
+  );
+  if (lang === ScriptLang.ts) {
+    writer.write("((styles: ");
+    writeStyleModuleType(writer, selectors);
+    writer.write(") => (");
+  } else {
+    writer.write("((/** @type {");
+    writeStyleModuleType(writer, selectors);
+    writer.write("} */ styles) => (");
+  }
+  for (const [name, ranges] of linked) {
+    for (const range of ranges) {
+      if (identifierReg.test(name)) {
+        writer.write("styles.").copy(range, linkFeatures).write(", ");
+      } else {
+        writer.write('styles["').copy(range, linkFeatures).write('"], ');
+      }
+    }
+  }
+  writer.write(`styles))(${value})`);
+}
+
+/** Write an object type of a CSS module's names, each at all its selectors. */
+function writeStyleModuleType(
+  writer: SpanMapWriter,
   selectors: Map<string, Range[]>,
 ) {
-  extractor.write("{");
-  for (const ranges of selectors.values()) {
-    extractor.write(' "').copy(ranges).write('": string;');
+  // The first range of every name, then the second of those with one, etc.
+  const types: [name: string, range: Range][][] = [[]];
+  for (const [name, ranges] of selectors) {
+    ranges.forEach((range, i) => (types[i] ||= []).push([name, range]));
   }
-  extractor.write(" }");
-}
 
-function createSource(code: string, fileName: string): ExtractorSource {
-  const lines = getLines(code);
-  return {
-    code,
-    filename: normalizePath(fileName),
-    positionAt: (offset) => getPosition(lines, offset),
-    locationAt: (range) => getLocation(lines, range.start, range.end),
-  };
+  types.forEach((names, i) => {
+    writer.write(i ? " & {" : "{");
+    for (const [name, range] of names) {
+      writer.write(" ");
+      if (identifierReg.test(name)) writer.copy(range, selectorFeatures);
+      else
+        writer.alias(
+          range,
+          JSON.stringify(name),
+          selectorFeatures & ~linkFeatures,
+        );
+      writer.write(": string;");
+    }
+    writer.write(" }");
+  });
 }

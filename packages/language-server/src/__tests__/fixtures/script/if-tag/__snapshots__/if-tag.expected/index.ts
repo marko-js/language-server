@@ -55,7 +55,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 0 as const,
               });
             return {
-              scope: { a },
+              scope: { a: a },
             };
           }
         } else {
@@ -71,7 +71,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 1 as const,
               });
             return {
-              scope: { b },
+              scope: { b: b },
             };
           }
         } else if (showAlt) {
@@ -82,7 +82,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 2 as const,
               });
             return {
-              scope: { c },
+              scope: { c: c },
             };
           }
         } else {
@@ -93,7 +93,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 3 as const,
               });
             return {
-              scope: { d },
+              scope: { d: d },
             };
           }
         }
@@ -108,7 +108,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 4 as const,
               });
             return {
-              scope: { e },
+              scope: { e: e },
             };
           }
         }
@@ -124,7 +124,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 4 as const,
               });
             return {
-              scope: { f },
+              scope: { f: f },
             };
           }
         }
@@ -138,7 +138,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 5 as const,
               });
             return {
-              scope: { g },
+              scope: { g: g },
             };
           }
         } else {
@@ -149,7 +149,7 @@ export default Marko._.template((input: Input) => {
                 value: () => 6 as const,
               });
             return {
-              scope: { g },
+              scope: { g: g },
             };
           }
         }
@@ -166,7 +166,7 @@ export default Marko._.template((input: Input) => {
                   value: () => 7 as const,
                 });
               return {
-                scope: { h },
+                scope: { h: h },
               };
             }
           } else {
@@ -177,7 +177,7 @@ export default Marko._.template((input: Input) => {
                   value: () => 8 as const,
                 });
               return {
-                scope: { i },
+                scope: { i: i },
               };
             }
           }

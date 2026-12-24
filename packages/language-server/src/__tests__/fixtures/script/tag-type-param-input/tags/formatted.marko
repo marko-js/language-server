@@ -1,0 +1,6 @@
+export type Input<T extends { id: number }> = T & {
+  format: (value: T) => string;
+  size?: number;
+};
+
+<b>${input.format(input)}</b>

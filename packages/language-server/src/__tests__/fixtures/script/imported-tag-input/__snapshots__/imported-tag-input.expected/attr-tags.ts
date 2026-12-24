@@ -40,7 +40,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_1 = Menu;
+  const __marko_internal_tag_1 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@item"];
     input["@item"];
@@ -71,7 +71,7 @@ export default Marko._.template((input: Input) => {
       },
     ],
   });
-  const __marko_internal_tag_2 = Menu;
+  const __marko_internal_tag_2 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@item"];
     input["@item"];
@@ -126,7 +126,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("item"),
     },
   );
-  const __marko_internal_tag_3 = Menu;
+  const __marko_internal_tag_3 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
     input["@item"];
   });
@@ -154,7 +154,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("item"),
   });
-  const __marko_internal_tag_4 = Menu;
+  const __marko_internal_tag_4 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
     input["@item"];
   });
@@ -212,7 +212,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("item"),
     },
   );
-  const __marko_internal_tag_5 = Menu;
+  const __marko_internal_tag_5 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
     input["@item"];
   });
@@ -246,7 +246,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("item"),
   });
-  const __marko_internal_tag_6 = Menu;
+  const __marko_internal_tag_6 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
     input["@item"];
   });
@@ -331,7 +331,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_7 = Menu;
+  const __marko_internal_tag_7 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_7, (input) => {
     input["@item"];
     input["@item"];
@@ -388,7 +388,7 @@ export default Marko._.template((input: Input) => {
       ),
     ],
   });
-  const __marko_internal_tag_8 = Menu;
+  const __marko_internal_tag_8 = Marko._.given(Menu)[0];
   Marko._.attrTagNames(__marko_internal_tag_8, (input) => {
     input["@item"];
     input["@item"];
@@ -462,7 +462,7 @@ export default Marko._.template((input: Input) => {
       },
     },
   );
-  const __marko_internal_tag_9 = Pick;
+  const __marko_internal_tag_9 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_9, (input) => {
     input["@option"];
   });
@@ -477,7 +477,7 @@ export default Marko._.template((input: Input) => {
       [Symbol.iterator]: Marko._.any,
     },
   });
-  const __marko_internal_tag_10 = Pick;
+  const __marko_internal_tag_10 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_10, (input) => {
     input["@option"];
   });
@@ -538,7 +538,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_11 = Pick;
+  const __marko_internal_tag_11 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_11, (input) => {
     input["@option"];
     input["@option"];
@@ -586,7 +586,7 @@ export default Marko._.template((input: Input) => {
       ),
     ],
   });
-  const __marko_internal_tag_12 = Pick;
+  const __marko_internal_tag_12 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_12, (input) => {
     input["@option"];
     input["@option"];
@@ -656,7 +656,7 @@ export default Marko._.template((input: Input) => {
         : Marko._.never,
     ],
   });
-  const __marko_internal_tag_13 = Pick;
+  const __marko_internal_tag_13 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_13, (input) => {
     input["@option"];
     input["@option"];
@@ -683,7 +683,7 @@ export default Marko._.template((input: Input) => {
         : Marko._.never,
     ],
   });
-  const __marko_internal_tag_14 = Pick;
+  const __marko_internal_tag_14 = Marko._.given(Pick)[0];
   Marko._.attrTagNames(__marko_internal_tag_14, (input) => {
     input["@option"];
     input["@option"];

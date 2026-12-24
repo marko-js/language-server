@@ -18,7 +18,7 @@ const Input = Marko._.templateOf(<T,>(input: Input<T>) => {
           of: input.column,
         },
         (column) => {
-          const __marko_internal_tag_1 = column.content;
+          const __marko_internal_tag_1 = Marko._.given(column.content)[0];
           Marko._.renderDynamicTag(__marko_internal_tag_1)({
             row: row,
           });

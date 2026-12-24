@@ -1,4 +1,4 @@
-const count = 1;
+   const count = 1;
 export interface Input {}
 export type Component = Marko.Component<Input>;
 export default Marko._.template((input: Input) => {
@@ -7,9 +7,9 @@ export default Marko._.template((input: Input) => {
   const out = Marko._.any as Marko.Out;
   const $signal = Marko._.any as AbortSignal;
   const $global = Marko._.any as Marko.Global;
-const __marko_internal_tag_1 = (
+const __marko_internal_tag_1 = Marko._.given(
 count.
-);
+)[0];
 Marko._.renderDynamicTag(__marko_internal_tag_1)({
 });
 Marko._.noop({ component, state, out, input, $global, $signal });

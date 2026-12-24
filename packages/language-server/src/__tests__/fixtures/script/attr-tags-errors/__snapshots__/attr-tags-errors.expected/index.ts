@@ -394,7 +394,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("item"),
   });
-  const __marko_internal_tag_1 = body;
+  const __marko_internal_tag_1 = Marko._.given(body)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@x"];
   });
@@ -423,7 +423,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("x"),
     },
   );
-  const __marko_internal_tag_2 = render;
+  const __marko_internal_tag_2 = Marko._.given(render)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@item"];
     input["@item"];
@@ -449,7 +449,7 @@ export default Marko._.template((input: Input) => {
       ]),
     },
   );
-  const __marko_internal_tag_3 = tpl;
+  const __marko_internal_tag_3 = Marko._.given(tpl)[0];
   Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
     input["@a"];
     input["@a"];
@@ -490,7 +490,7 @@ export default Marko._.template((input: Input) => {
       ],
     },
   );
-  const __marko_internal_tag_4 = anyBody;
+  const __marko_internal_tag_4 = Marko._.given(anyBody)[0];
   Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
     input["@a"];
     input["@a"];
@@ -527,12 +527,40 @@ export default Marko._.template((input: Input) => {
       ),
     ],
   });
+  Marko._.attrTagNames(__marko_internal_module_5, (input) => {
+    input["@tab"];
+  });
+  __marko_internal_renderer_5(__marko_internal_module_5().default)(
+    // A function's params in a <for> on a generic tag
+    {
+      selected: "Home",
+      [Marko._.restAttrTags]: [
+        Marko._.forOfAttrTag(
+          {
+            of: ["Home", "Help"],
+          },
+          (name) =>
+            Marko._.attrTags(__marko_internal_module_5)([
+              {
+                tab: {
+                  value: name,
+                  label: (i) => name + i.toUpperCase(),
+                  [Symbol.iterator]: Marko._.any,
+                },
+              },
+            ]),
+        ),
+      ],
+      ...Marko._.givenAttrTags("tab"),
+    },
+  );
   Marko._.noop({ component, state, out, input, $global, $signal });
 }, Marko.Component);
 declare function __marko_internal_module_1(): typeof import("./tags/menu/index.marko");
 declare function __marko_internal_module_2(): typeof import("./tags/gtable/index.marko");
 declare function __marko_internal_module_3(): typeof import("./tags/sel/index.marko");
 declare function __marko_internal_module_4(): typeof import("./tags/plain/index.marko");
+declare function __marko_internal_module_5(): typeof import("./tags/gtabs/index.marko");
 function __marko_internal_renderer_1(
   template = __marko_internal_module_1().default,
 ) {
@@ -550,6 +578,11 @@ function __marko_internal_renderer_3(
 }
 function __marko_internal_renderer_4(
   template = __marko_internal_module_4().default,
+) {
+  return Marko._.restAttrTagsRenderer(template._, Marko._.actualInput);
+}
+function __marko_internal_renderer_5(
+  template = __marko_internal_module_5().default,
 ) {
   return Marko._.restAttrTagsRenderer(template._, Marko._.actualInput);
 }

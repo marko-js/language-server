@@ -55,20 +55,20 @@ const Input = Marko._.templateOf(
     const out = Marko._.any as Marko.Out;
     const $signal = Marko._.any as AbortSignal;
     const $global = Marko._.any as Marko.Global;
-    const __marko_internal_tag_1 = input.tag;
+    const __marko_internal_tag_1 = Marko._.given(input.tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_1)({
       value: "x",
     });
-    const __marko_internal_tag_2 = input.tag;
+    const __marko_internal_tag_2 = Marko._.given(input.tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_2)({
       value: 1,
     });
-    const __marko_internal_tag_3 = input.tag;
+    const __marko_internal_tag_3 = Marko._.given(input.tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_3)({
       value: "x",
       bogus: 1,
     });
-    const __marko_internal_tag_4 = input.tag;
+    const __marko_internal_tag_4 = Marko._.given(input.tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
       input["@item"];
       input["@item"];
@@ -92,12 +92,12 @@ const Input = Marko._.templateOf(
         },
       ],
     });
-    const __marko_internal_tag_5 = Tag;
+    const __marko_internal_tag_5 = Marko._.given(Tag)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_5)({
       value: "x",
       bogus: 1,
     });
-    const __marko_internal_tag_6 = Tag;
+    const __marko_internal_tag_6 = Marko._.given(Tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
       input["@item"];
       input["@item"];
@@ -121,7 +121,7 @@ const Input = Marko._.templateOf(
         },
       ],
     });
-    const __marko_internal_tag_7 = input.tag;
+    const __marko_internal_tag_7 = Marko._.given(input.tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_7, (input) => {
       input["@item"];
     });
@@ -139,7 +139,7 @@ const Input = Marko._.templateOf(
         },
       },
     );
-    const __marko_internal_tag_8 = Tag;
+    const __marko_internal_tag_8 = Marko._.given(Tag)[0];
     Marko._.attrTagNames(__marko_internal_tag_8, (input) => {
       input["@item"];
     });

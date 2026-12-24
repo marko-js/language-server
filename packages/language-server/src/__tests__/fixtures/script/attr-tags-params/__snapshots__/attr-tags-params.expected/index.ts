@@ -28,7 +28,7 @@ export default Marko._.template((input: Input) => {
       },
     ],
   });
-  const __marko_internal_tag_1 = Child;
+  const __marko_internal_tag_1 = Marko._.given(Child)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@foo"];
     input["@foo"];
@@ -54,7 +54,7 @@ export default Marko._.template((input: Input) => {
       },
     ],
   });
-  const __marko_internal_tag_2 = true && Child;
+  const __marko_internal_tag_2 = Marko._.given(true && Child)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@foo"];
     input["@foo"];

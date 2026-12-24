@@ -1,4 +1,4 @@
-import type { Diagnostic as CompilerDiagnostic } from "@marko/compiler/babel-utils";
+import type { Diagnostic as CompilerDiagnostic } from "@marko/compiler/core";
 import { Project } from "@marko/language-tools";
 import path from "path";
 import {
@@ -16,9 +16,11 @@ import { getFSPath } from "../../utils/file";
 import * as documents from "../../utils/text-documents";
 import type { Plugin } from "../types";
 import { formatWithProjectConfig } from "./format";
-import { compilerConfig, getMarkoDiagnostics } from "./validate";
-
-type LocRange = Exclude<CompilerDiagnostic["loc"], undefined | false>;
+import {
+  getCompileFilename,
+  getMarkoDiagnostics,
+  locToRange,
+} from "./validate";
 
 interface FixCandidate {
   title: string;
@@ -104,20 +106,18 @@ export const doCodeActions: Plugin["doCodeActions"] = async (
   const wantsFixAll = isKindRequested(only, SOURCE_FIX_ALL_KIND);
   if (!wantsQuickFix && !wantsFixAll) return;
 
-  // Reuse the diagnostics compile from `doValidate` (cached per document
-  // version) so requesting code actions doesn't compile the document again.
-  const { diagnostics } = getMarkoDiagnostics(doc);
-  if (!diagnostics?.length) return;
+  // The analysis `doValidate` reported, which the compiler keeps until the
+  // text or a file it read changes.
+  const { diagnostics } = await getMarkoDiagnostics(doc);
+  if (cancel.isCancellationRequested || !diagnostics?.length) return;
 
-  const filename = getFSPath(doc);
-  const compiler = Project.getCompiler(filename && path.dirname(filename));
   const originalText = doc.getText();
   const actions: CodeAction[] = [];
 
   if (wantsQuickFix) {
     // The index of a diagnostic is the key used to apply its fix, so iterate by
     // index. The diagnostics here line up with what `doValidate` reports because
-    // both use the same `compilerConfig`.
+    // both read the same analysis.
     for (let index = 0; index < diagnostics.length; index++) {
       const diag = diagnostics[index];
       if (!diag.fix || !diag.loc) continue;
@@ -155,8 +155,6 @@ export const doCodeActions: Plugin["doCodeActions"] = async (
         } else {
           const edit = await buildFixEdit(
             doc,
-            compiler,
-            filename,
             originalText,
             new Map([[index, candidate.value]]),
           );
@@ -190,13 +188,7 @@ export const doCodeActions: Plugin["doCodeActions"] = async (
         } satisfies MarkoFixAllActionData;
         actions.push(action);
       } else {
-        const edit = await buildFixEdit(
-          doc,
-          compiler,
-          filename,
-          originalText,
-          fixes,
-        );
+        const edit = await buildFixEdit(doc, originalText, fixes);
         if (cancel.isCancellationRequested) return;
         if (edit) {
           action.edit = { changes: { [doc.uri]: [edit] } };
@@ -231,21 +223,13 @@ export const doCodeActionResolve: NonNullable<
   if (data.source === FIX_ACTION_SOURCE) {
     fixes = new Map([[data.index, data.value]]);
   } else {
-    const { diagnostics } = getMarkoDiagnostics(doc);
+    const { diagnostics } = await getMarkoDiagnostics(doc);
     if (!diagnostics) return action;
     fixes = collectBatchFixes(diagnostics);
   }
   if (!fixes.size) return action;
 
-  const filename = getFSPath(doc);
-  const compiler = Project.getCompiler(filename && path.dirname(filename));
-  const edit = await buildFixEdit(
-    doc,
-    compiler,
-    filename,
-    doc.getText(),
-    fixes,
-  );
+  const edit = await buildFixEdit(doc, doc.getText(), fixes);
   if (cancel.isCancellationRequested) return;
   if (edit) action.edit = { changes: { [doc.uri]: [edit] } };
 
@@ -294,38 +278,27 @@ export function getFixCandidates(diag: CompilerDiagnostic): FixCandidate[] {
 }
 
 /**
- * Re-compiles the document applying the given `fixes` (one entry for a single
+ * Prints the document with the given `fixes` applied (one entry for a single
  * quick fix, many for "fix all") in a single pass and returns a minimal text
  * edit representing the change.
  */
 async function buildFixEdit(
   doc: TextDocument,
-  compiler: ReturnType<typeof Project.getCompiler>,
-  filename: string | undefined,
   originalText: string,
   fixes: Map<number, unknown>,
 ): Promise<TextEdit | undefined> {
-  let fixedCode: string | undefined;
+  const filename = getCompileFilename(doc);
+  let fixedCode: string;
   try {
-    ({ code: fixedCode } = compiler.compileSync(
-      originalText,
-      filename || "untitled.marko",
-      {
-        // As for its diagnostics, on the project's config.
-        ...Project.getConfig(filename && path.dirname(filename)),
-        ...compilerConfig,
-        code: true,
-        applyFixes: fixes,
-      },
-    ));
+    ({ code: fixedCode } = await Project.getCoreCompiler(
+      path.dirname(filename),
+    ).migrate(filename, { source: originalText, applyFixes: fixes }));
   } catch {
     // Applying the fix produced a state the compiler could not print.
     return;
   }
 
-  if (!fixedCode) return;
-
-  const formatted = await formatMarko(fixedCode, filename);
+  const formatted = await formatMarko(fixedCode, getFSPath(doc));
   return getMinimalEdit(doc, originalText, formatted ?? fixedCode);
 }
 
@@ -340,7 +313,7 @@ async function buildFixEdit(
  * fixes where the user makes the choice.
  */
 export function collectBatchFixes(
-  diagnostics: CompilerDiagnostic[],
+  diagnostics: readonly CompilerDiagnostic[],
 ): Map<number, unknown> {
   const fixes = new Map<number, unknown>();
   diagnostics.forEach((diag, index) => {
@@ -417,13 +390,6 @@ function findRelatedDiagnostics(
       diagnostic.message === label &&
       rangesEqual(diagnostic.range, range),
   );
-}
-
-function locToRange(loc: LocRange): Range {
-  return {
-    start: { line: loc.start.line - 1, character: loc.start.column },
-    end: { line: loc.end.line - 1, character: loc.end.column },
-  };
 }
 
 function isKindRequested(only: string[] | undefined, kind: string): boolean {

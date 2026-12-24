@@ -10,15 +10,15 @@
   12 | <${input.content} title="a" bogus=1/>
 ```
 
-### Ln 30, Col 7
+### Ln 29, Col 7
 ```marko
-  28 |   ${heading} ${size}
-  29 | </define>
-> 30 | <Card heading="a" size=1/>
-     |       ^ (property) "heading": string
-  31 | //    ^?
-  32 | <Card heading=1/>
-  33 | <Card heading="a" bogus=1/>
+  27 |   ${heading} ${size}
+  28 | </define>
+> 29 | <Card heading="a" size=1/>
+     |       ^ (property) heading: string
+  30 | //    ^?
+  31 | <Card heading=1/>
+  32 | <Card heading="a" bogus=1/>
 ```
 
 ## Diagnostics
@@ -38,7 +38,7 @@
   10 | //                ^?
   11 | <${input.content} title=1/>
 > 12 | <${input.content} title="a" bogus=1/>
-     |                             ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type '{ title: string; count?: number | undefined; }'.
+     |                             ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type '{ title: string; count?: number | undefined; }'.
   13 | <${input.content}/>
   14 |
   15 | // A body with other params is given arguments.
@@ -49,8 +49,7 @@
   11 | <${input.content} title=1/>
   12 | <${input.content} title="a" bogus=1/>
 > 13 | <${input.content}/>
-     |  ^^^^^^^^^^^^^^^^ Argument of type '{}' is not assignable to parameter of type '{ title: string; count?: number | undefined; }'.
-  Property 'title' is missing in type '{}' but required in type '{ title: string; count?: number | undefined; }'.
+     |  ^^^^^^^^^^^^^^^^ Property 'title' is missing in type '{}' but required in type '{ title: string; count?: number | undefined; }'.
   14 |
   15 | // A body with other params is given arguments.
   16 | <${input.pair}("a", 1)/>
@@ -85,7 +84,37 @@
 > 22 | <${input.plain} bogus=1/>
      |                 ^^^^^ Type 'number' is not assignable to type 'never'.
   23 |
-  24 | // A <define> with attributes is such a body too. (Its attributes are not
-  25 | // checked in this fixture, which is typed with Marko 5: its body is `content`,
+  24 | // A <define> with attributes is such a body too, by `content` also where
+  25 | // Marko 5's types have a body as `renderBody`, as in this fixture.
+```
+
+### Ln 31, Col 7
+```marko
+  29 | <Card heading="a" size=1/>
+  30 | //    ^?
+> 31 | <Card heading=1/>
+     |       ^^^^^^^ Type 'number' is not assignable to type 'string'.
+  32 | <Card heading="a" bogus=1/>
+  33 | <Card/>
+  34 |
+```
+
+### Ln 32, Col 19
+```marko
+  30 | //    ^?
+  31 | <Card heading=1/>
+> 32 | <Card heading="a" bogus=1/>
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type '{ heading: string; size?: number | undefined; }'.
+  33 | <Card/>
+  34 |
+```
+
+### Ln 33, Col 2
+```marko
+  31 | <Card heading=1/>
+  32 | <Card heading="a" bogus=1/>
+> 33 | <Card/>
+     |  ^^^^ Property 'heading' is missing in type '{}' but required in type '{ heading: string; size?: number | undefined; }'.
+  34 |
 ```
 

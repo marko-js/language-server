@@ -82,7 +82,7 @@
   45 | // Wrong values
   46 | <${FlatOrMenu}>
 > 47 |   <@item size="huge"/>
-     |          ^^^^ Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+     |          ^^^^ Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   48 |   <@item bogus=1/>
   49 | </>
   50 |
@@ -93,7 +93,7 @@
   46 | <${FlatOrMenu}>
   47 |   <@item size="huge"/>
 > 48 |   <@item bogus=1/>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; row?: AttrTag<{ content?: Body<[{ bar: number; }], void> | undefined; }> | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; row?: AttrTag<{ content?: Body<[{ bar: number; }], void> | undefined; }> | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
   49 | </>
   50 |
   51 | // Hoisted from a rest attribute tag
@@ -104,9 +104,7 @@
   68 | <${native}>
   69 |   <@item/>
 > 70 |   <@item/>
-     |    ^^^^^ Type of computed property's value is '[{ item: { [Symbol.iterator]: any; }; }]', which is not assignable to type 'readonly Partial<A | Div>[] & [{ item: { [Symbol.iterator]: any; }; }]'.
-  Type '[{ item: { [Symbol.iterator]: any; }; }]' is not assignable to type 'readonly Partial<A | Div>[]'.
-    Object literal may only specify known properties, and '"item"' does not exist in type 'Partial<A | Div>'.
+     |    ^^^^^ Object literal may only specify known properties, and '"item"' does not exist in type 'Partial<A | Div>'.
   71 | </>
   72 |
   73 | // A template or a native tag: typed by the template (where both name their

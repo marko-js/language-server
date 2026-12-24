@@ -60,9 +60,16 @@ declare global {
         rendered: () => Rendered,
       ): TagReturnOf<Rendered> extends { value: infer Value } ? Value : never;
 
+      // Only a function can be hoisted: the read is a getter, which passes its
+      // arguments on, and an iterator, which has none to pass. Marko reports
+      // any other value when it renders.
       export function hoist<T>(
         value: () => T,
-      ): T extends () => infer R ? T & Iterable<R> : never;
+      ): T extends () => infer R
+        ? T & Iterable<R>
+        : T extends (...args: any) => any
+          ? T
+          : never;
       // TODO: hoist should really be the below implementation which accounts for hoisting from unknown
       // sections causing the getter to return undefined. Right now the type says it always has a value.
       // export function hoist<T, U = T>(
@@ -108,11 +115,21 @@ declare global {
         module: () => { readonly default: Template },
       ): ContentFor<Template>;
       // And a tag's value's (eg a dynamic tag's), which may be typed by hand:
-      // see `ValueContentFor`.
+      // see `ValueContentFor`, which TypeScript does not resolve for an input
+      // with a type parameter.
+      export function contentFor<Input extends { content: AnyMarkoBody }>(
+        tag: Marko.Body<[Input], any>,
+      ): "content";
       export function contentFor<Name, Path extends readonly string[]>(
         tag: Name & NotGeneric<Name>,
         ...path: Path
       ): ValueContentFor<Name, Path>;
+      // A type parameter's native tag: by its constraint (see
+      // `renderDynamicTag`).
+      export function contentFor(
+        tag: string,
+        ...path: string[]
+      ): DefaultBodyContentKey;
       export function contentFor<Input, Return, Path extends readonly string[]>(
         tag: Marko.Template<Input, Return>,
         ...path: Path
@@ -183,13 +200,13 @@ declare global {
 
       export function mergeClasses<T>(...values: NoInfer<T>[]): T;
 
-      export function state<Component>(
-        component: Component,
-      ): Component extends {
-        state: infer State extends object;
-      }
-        ? State
-        : never;
+      export function state<Component>(component: Component): 0 extends 1 &
+        Component
+        ? any
+        : Component extends { state: infer State }
+          ? // Without the `undefined` a JavaScript class's has before `onCreate`.
+            Extract<State, object>
+          : never;
 
       export type ReturnWithScope<Input, Return> = ReturnAndScope<
         Scopes<Input>,
@@ -257,7 +274,7 @@ declare global {
               infer SourceName,
               infer Data,
             ]
-          ? TagReturnOf<Data> extends {
+          ? TagReturnOf<NonNullable<Data>> extends {
               [
                 K in `${SourceName extends string
                   ? SourceName
@@ -323,6 +340,40 @@ declare global {
         fallback: Template,
       ): [0] extends [1 & Tag] ? Template : Tag;
       /**
+       * What a dynamic tag names: one that may not be given (a falsy name,
+       * which renders nothing) is checked as it is when given. In a tuple, for
+       * TypeScript to read names written in the tag (`x ? "a" : "b"`) as any
+       * string, which is not checked by their attributes.
+       */
+      export function given<Name>(
+        name: Name | null | undefined | void,
+      ): [Given<Name>];
+      /**
+       * `given`, for a tag with content, which a falsy name renders alone: what
+       * may not be given can have content whether or not it takes it. By how
+       * the content is given: in the tag's input, or after its arguments.
+       */
+      export function givenOrContent<Name>(
+        name: Name & (object | string),
+        // Without strict null checks, any may not be given.
+      ): undefined extends object
+        ? [WithContent<Name>, WithContent<Name, true>]
+        : [GivenWithContent<Name>, GivenWithContent<Name, true>];
+      export function givenOrContent<Name>(
+        name: Name | null | undefined | void,
+      ): [WithContent<Given<Name>>, WithContent<Given<Name>, true>];
+      /**
+       * `givenOrContent`, for a variable's name (`<Child>`): a body that
+       * TypeScript does not know may not be given (without strict null checks)
+       * is given.
+       */
+      export function namedOrContent<Name>(
+        name: Name & (object | string),
+      ): [GivenWithContent<Name>, GivenWithContent<Name, true>];
+      export function namedOrContent<Name>(
+        name: Name | null | undefined | void,
+      ): [WithContent<Given<Name>>, WithContent<Given<Name>, true>];
+      /**
        * A dynamic tag's renderer, by the type of what it names (see
        * `DynamicRenderer`). A function: TypeScript types it once, not per read.
        */
@@ -352,7 +403,7 @@ declare global {
       export function renderDynamicTag<Input, Return>(
         tag: Marko.Template<Input, Return>,
         ...derived: unknown[]
-      ): Renderer<InputOrAny<Input>, Return, 1>;
+      ): Renderer<InputOrAny<Input, 1>, Return, 1>;
       export function renderDynamicTag<Name>(
         tag: Name,
         ...derived: unknown[]
@@ -382,7 +433,7 @@ declare global {
       export function renderDynamicTagWithRestAttrTags<Input, Return>(
         tag: Marko.Template<Input, Return>,
         ...derived: unknown[]
-      ): Renderer<InputOrAny<Input>, Return, 3>;
+      ): Renderer<InputOrAny<Input, 3>, Return, 3>;
       export function renderDynamicTagWithRestAttrTags<Name>(
         tag: Name,
         ...derived: unknown[]
@@ -626,20 +677,16 @@ declare global {
             ? // A template typed only as `Marko.Template`: by its input, as
               // `renderer` renders one.
               IsUnion<Name> extends false
-              ? Renderer<InputOrAny<Input>, Return, Mode>
+              ? Renderer<InputOrAny<Input, Mode>, Return, Mode>
               : DynamicInputRenderer<Name, Mode>
             : [Name] extends [Marko.Template<any, any> | string]
               ? DynamicInputRenderer<Name, Mode>
               : [Name] extends [AnyMarkoBody]
                 ? BodyRenderer<Name, Mode>
                 : [Name] extends [
-                      {
-                        [
-                          BodyContentKey in DefaultBodyContentKey
-                        ]?: infer BodyValue extends AnyMarkoBody;
-                      },
+                      WithBody<Name, infer BodyValue extends AnyMarkoBody>,
                     ]
-                  ? BodyRenderer<BodyValue, Mode>
+                  ? BodyRenderer<AttrTagBody<BodyValue>, Mode>
                   : [Name] extends [DefaultRenderer]
                     ? // `missingTag`, a tag of no known type.
                       DefaultInputRenderer<Mode>
@@ -653,7 +700,10 @@ declare global {
       /** The renderer of a tag of unknown type: any input. */
       export type DefaultInputRenderer<Mode> = Mode extends 2 | 3
         ? <Input>(input: Input) => ReturnWithRestAttrTagsScope<Input, void>
-        : <Input>(input: Input) => ReturnWithScope<Input, void>;
+        : <Input>(
+            input: Input,
+            ...args: unknown[]
+          ) => ReturnWithScope<Input, void>;
 
       /**
        * A body's renderer: given its input, as a template's is, when its only
@@ -665,14 +715,14 @@ declare global {
         1 & BodyParamsWithDefault<Body>,
       ]
         ? BodyArgsRenderer<Body>
-        : BodyParamsWithDefault<Body> extends readonly [input?: infer Input]
+        : BodyParamsWithDefault<Body> extends readonly [input?: unknown]
           ? Mode extends 2 | 3
             ? RestAttrTagsRenderer<
-                KnownInput<Input>,
+                InputOrAny<BodyParamsWithDefault<Body>[0], Mode>,
                 Body extends Marko.Body<any, infer Return> ? Return : never
               >
             : BodyInputRenderer<
-                Input,
+                BodyParamsWithDefault<Body>[0],
                 Body extends Marko.Body<any, infer Return> ? Return : never
               >
           : BodyArgsRenderer<Body>;
@@ -762,7 +812,16 @@ declare global {
         ? RestAttrTagsInput<Input> & Relate<Actual, RestAttrTagsInput<Input>>
         : never;
 
-      export type Relate<A, B> = B extends A ? A : B;
+      /**
+       * `B`, inferring `A`, which TypeScript infers as `unknown` for a type
+       * parameter's value. Not by each of a union, as it would not relate that
+       * value to the result.
+       */
+      export type Relate<A, B> = [unknown] extends [A]
+        ? unknown
+        : [B] extends [A]
+          ? A
+          : B;
     }
   }
 }
@@ -775,6 +834,77 @@ declare abstract class MarkoReturn<Return> {
 }
 
 type AnyMarkoBody = Marko.Body<any, any>;
+
+/** A dynamic tag's name but for a falsy one. (With these in the param of `given`
+ * TypeScript would keep a literal name.) */
+type Given<Name> = Name extends false | 0 | "" ? never : Name;
+
+/**
+ * What a tag with content names, when given: for an attribute tag its body,
+ * taking content if there may be none, as the Tags API then renders the tag's.
+ */
+type GivenWithContent<Name, After = false> = Name extends AnyMarkoBody
+  ? Name
+  : Name extends Marko.Template<any, any>
+    ? // Without strict null checks, any may not be given.
+      undefined extends object
+      ? WithContent<Name>
+      : Name
+    : Name extends WithBody<Name, infer Body extends AnyMarkoBody>
+      ? BodyContentKeyOf<Name> extends "content"
+        ? Name extends { content: AnyMarkoBody }
+          ? Body
+          : WithContent<Name, After>
+        : Body
+      : Name;
+
+/** A tag as taking content if it does not: in its input, or `After` its arguments. */
+type WithContent<Name, After = false, All = Name> = Name extends {
+  readonly [templateOfMark]: true;
+}
+  ? // One that takes content keeps its signature, which may be generic.
+    [("content" | "renderBody") & keyof InputFor<Name>] extends [never]
+    ? Marko.Template<
+        InputWithContent<AnyInputFor<Name, true>>,
+        Marko.Return<Name>
+      >
+    : Name
+  : Name extends Marko.Template<infer Input, infer Return>
+    ? Marko.Template<InputWithContent<Input, InputFor<All>>, Return>
+    : Name extends
+          | Marko.Body<infer Params, infer Return>
+          | WithBody<Name, Marko.Body<infer Params, infer Return>>
+      ? Marko.Body<
+          After extends true
+            ? Params | [...Params, ContentOnly]
+            : Params extends []
+              ? [input?: ContentOnly]
+              : { [Param in keyof Params]: InputWithContent<Params[Param]> },
+          Return
+        >
+      : Name;
+
+/**
+ * An input as having content if it does not. Not a condition on the input,
+ * which TypeScript would not resolve for one with a type parameter. One that
+ * has a `renderBody` takes `content` only if one of the tag's `Inputs` does:
+ * content is given by one key (see `BodyContentKeyOf`) to a union of tags.
+ */
+type InputWithContent<Input, Inputs = Input> =
+  | (Input & {
+      [
+        Key in
+          | DefaultBodyContentKey
+          | ("renderBody" extends UnionKeys<Input>
+              ? "content" & UnionKeys<Inputs>
+              : "content")
+      ]?: unknown;
+    })
+  | (unknown extends Input
+      ? [UnionKeys<Input>] extends [never]
+        ? unknown
+        : never
+      : never);
 
 /**
  * Renders a tag named by a string, or by one of several templates or strings,
@@ -795,9 +925,14 @@ type DynamicInputRenderer<Name, Mode> = Mode extends 2 | 3
  * `Marko.Template`'s, or a body's `unknown` param), which takes anything, as
  * its attributes do (`unknown` would take none, see `AttrTagGroup`). A
  * compiled template's is read as it is, so one that declares
- * `unknown` takes none.
+ * `unknown` takes none. It has no keys: `unknown` also extends an input that
+ * requires nothing, without strict null checks.
  */
-type KnownInput<Input> = unknown extends Input ? any : Input;
+type KnownInput<Input> = unknown extends Input
+  ? [UnionKeys<Input>] extends [never]
+    ? any
+    : Input
+  : Input;
 
 /** `DynamicInputRenderer` for a tag with rest attribute tags. */
 type DynamicInputRestAttrTagsRenderer<Name> = <
@@ -846,12 +981,20 @@ type NoAttrTagsIn<Input> = {
 };
 
 /**
- * The input of a template typed only as `Marko.Template<Input>`: any input,
- * as for a tag name it does not know, when that is `unknown` (or `any`).
+ * The input of a template typed only as `Marko.Template<Input>`: any input, as
+ * for a tag name it does not know, when that is `any`, which would take the
+ * place of what is inferred. As TypeScript does not know a type parameter's
+ * input not to be `any`, it types and completes attributes by both: `unknown`
+ * or `{}` would hide the input's. With rest attribute tags also when it is
+ * `unknown`, which would take none of them.
  */
-type InputOrAny<Input> = unknown extends Input
-  ? Record<string, unknown>
-  : Input;
+type InputOrAny<Input, Mode> = Mode extends 2 | 3
+  ? unknown extends Input
+    ? Record<string, unknown>
+    : Input
+  : [0] extends [1 & Input]
+    ? Record<string, any>
+    : Input;
 
 /** `never` for a union. */
 type NotUnion<T> = IsUnion<T> extends false ? unknown : never;
@@ -918,6 +1061,16 @@ type BodyParamsWithDefault<Body extends AnyMarkoBody> =
       : Params
     : never;
 
+/** An attribute tag's body, which can be given the tag: `<${tag} ...tag/>`. */
+type AttrTagBody<Body> =
+  Body extends Marko.Body<infer Params, infer Return>
+    ? Params extends []
+      ? Marko.Body<[input?: ContentOnly], Return>
+      : Body
+    : never;
+
+type ContentOnly = { [Key in "content" | DefaultBodyContentKey]?: unknown };
+
 // `marko@5`'s `Marko.Component`, read off the namespace's value so that types
 // without it (Marko 6's) find `never` rather than an error.
 type MarkoComponent = typeof Marko extends {
@@ -983,20 +1136,25 @@ type MergeAttrTags<Groups extends readonly any[]> = Groups extends unknown
 
 /**
  * `InputFor`, but `any` where it is not known, and a generic template's with
- * its bodies' params `any`: `attrTags` checks attribute tags apart.
+ * its bodies' params (and with `Functions`, its functions') `any`: it is read
+ * apart from what gives its type parameters.
  */
-type AnyInputFor<Tag> = Tag extends { readonly [templateOfMark]: true }
-  ? AnyBodies<InputFor<Tag>>
+type AnyInputFor<Tag, Functions = false> = Tag extends {
+  readonly [templateOfMark]: true;
+}
+  ? AnyParams<InputFor<Tag>, Functions>
   : KnownInput<InputFor<Tag>>;
 
-/** An input with each body's params (its own, and its attribute tags') `any`. */
-type AnyBodies<Input> =
+/** An input with the params of its bodies, and its attribute tags', `any`. */
+type AnyParams<Input, Functions> =
   Input extends Marko.Body<any, infer Return>
     ? Marko.Body<any, Return>
-    : Input extends (...args: any) => any
-      ? Input
+    : Input extends (...args: any) => infer Return
+      ? Functions extends true
+        ? (...args: any) => Return
+        : Input
       : Input extends object
-        ? { [Key in keyof Input]: AnyBodies<Input[Key]> }
+        ? { [Key in keyof Input]: AnyParams<Input[Key], Functions> }
         : Input;
 
 type AttrTagsInput<
@@ -1124,22 +1282,40 @@ type ValueContentFor<Name, Path extends readonly string[]> = [0] extends [
       >;
 
 /**
- * The key an input declares its body by: the one it requires, else the one
- * it has; one with both or neither takes the runtime's.
+ * The key an input (or an attribute tag) has its body by: `content` where that
+ * is a body or it has no other, else the runtime's. A Marko 5 project may use
+ * both: a Class API template's `content` is an attribute as any other, and a
+ * Tags API template's input may extend an HTML element's, which has a
+ * `renderBody`.
  */
 type BodyContentKeyOf<Input> = [0] extends [1 & Input]
   ? DefaultBodyContentKey
-  : [Input] extends [{ renderBody: any }]
-    ? "renderBody"
-    : [Input] extends [{ content: any }]
+  : [ContentOf<Input>] extends [never]
+    ? DefaultBodyContentKey
+    : [ContentOf<Input>] extends [AnyMarkoBody]
       ? "content"
-      : "content" extends UnionKeys<Input>
-        ? "renderBody" extends UnionKeys<Input>
-          ? DefaultBodyContentKey
-          : "content"
-        : "renderBody" extends UnionKeys<Input>
-          ? "renderBody"
-          : DefaultBodyContentKey;
+      : "renderBody" extends UnionKeys<Input>
+        ? DefaultBodyContentKey
+        : "content";
+
+/** An input's `content`, when given (`ContentOnly`'s, which is `unknown`, is not its own). */
+type ContentOf<Input> = Input extends unknown
+  ? IsUnknown<Input["content" & keyof Input]> extends true
+    ? never
+    : Exclude<Input["content" & keyof Input], undefined | null | false>
+  : never;
+
+type IsUnknown<T> = unknown extends T
+  ? [0] extends [1 & T]
+    ? false
+    : true
+  : false;
+
+/** What has a body that a dynamic tag renders, if it is given one. */
+type WithBody<Name, Body> = {
+  [Key in Name extends unknown ? BodyContentKeyOf<Name> : never]?:
+    Body | undefined | null | false;
+};
 
 type InputFor<Name> = 0 extends 1 & Name
   ? any
@@ -1151,19 +1327,12 @@ type InputFor<Name> = 0 extends 1 & Name
       ? Input
       : Name extends
             | Marko.Body<infer Args, any>
-            | Record<
-                DefaultBodyContentKey,
-                undefined | null | false | Marko.Body<infer Args, any>
-              >
-        ? Args extends {
-            length: infer Length;
-          }
-          ? number extends Length
+            | WithBody<Name, Marko.Body<infer Args, any>>
+        ? Args extends readonly []
+          ? undefined
+          : number extends Args["length"]
             ? Args[0] | undefined
-            : 0 extends Length
-              ? undefined
-              : Args[0]
-          : never
+            : Args[0]
         : never;
 
 export {};

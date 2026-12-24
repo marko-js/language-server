@@ -14,6 +14,11 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void x;
+    void x;
+    void { x };
+    void x;
+    void x;
     {
       const y = Marko._.returned(() => __marko_internal_rendered_2);
       const __marko_internal_rendered_2 = __marko_internal_module_1().default._(
@@ -26,10 +31,16 @@ export default Marko._.template((input: Input) => {
         "value",
         __marko_internal_rendered_2,
       );
+      void { y };
+      void y;
       Marko._.renderNativeTag("button")({
         onClick() {
           [__marko_internal_change__x.x] = [2];
           ({ a: __marko_internal_change__x.x } = { a: 3 });
+          ({
+            x: __marko_internal_change__x.x,
+            y: __marko_internal_change__y.y = [2],
+          } = { x: 4 });
           [__marko_internal_change__x.x = 5, ...__marko_internal_change__y.y] =
             [1];
           for (__marko_internal_change__x.x of [1, 2]) {

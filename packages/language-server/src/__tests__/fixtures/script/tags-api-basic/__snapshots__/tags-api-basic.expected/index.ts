@@ -26,7 +26,7 @@ const Input = Marko._.template((input: Input) => {
   const mobileList = Marko._.hoist(() => __marko_internal_hoist__mobileList);
   const renderBody = Marko._.hoist(() => __marko_internal_hoist__renderBody);
   {
-    const buttonTemplate: (typeof import("<fancy-button>"))["default"] =
+    const buttonTemplate: (typeof import("./components/fancy-button/index.marko"))["default"] =
       Marko._.returned(() => __marko_internal_rendered_1);
     const __marko_internal_rendered_1 = __marko_internal_module_1().default._({
       value: FancyButton,
@@ -88,12 +88,12 @@ const Input = Marko._.template((input: Input) => {
           Marko._.renderNativeTag("div")({
             class: Marko._.interpolated`container`,
             [Marko._.content]: (() => {
-              const __marko_internal_tag_3 = renderBody;
+              const __marko_internal_tag_3 = Marko._.given(renderBody)[0];
               Marko._.renderDynamicTag(__marko_internal_tag_3)({});
               return Marko._.voidBody;
             })(),
           });
-          const __marko_internal_tag_4 = FancyButton;
+          const __marko_internal_tag_4 = Marko._.namedOrContent(FancyButton)[0];
           Marko._.renderDynamicTag(__marko_internal_tag_4)({
             "no-update": true,
             something: true,

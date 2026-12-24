@@ -64,7 +64,7 @@ const ClassKeyUser: Marko.Template<Input, void> & {
   Marko._.directives({
     key: {},
   });
-  const __marko_internal_tag_1 = "span";
+  const __marko_internal_tag_1 = Marko._.given("span")[0];
   Marko._.renderDynamicTag(__marko_internal_tag_1)({});
   Marko._.directives({
     key: "s",

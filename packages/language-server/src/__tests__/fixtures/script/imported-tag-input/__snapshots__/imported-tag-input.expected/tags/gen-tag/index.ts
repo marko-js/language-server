@@ -10,7 +10,7 @@ const Input = Marko._.templateOf(<T,>(input: Input<T>) => {
       of: input.items,
     },
     (item, index) => {
-      const __marko_internal_tag_1 = input.content;
+      const __marko_internal_tag_1 = Marko._.given(input.content)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_1)({
         item: item,
         index: index,

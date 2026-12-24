@@ -85,4 +85,18 @@ describe("showCompiledOutput command", () => {
     assert.equal(result.language, "plaintext");
     assert.ok(result.content.length > 0);
   });
+
+  it("shows where a template's error is, in its source", async () => {
+    const uri = open(
+      "compiled-output-frame.marko",
+      "<div>\n  <span>\n</div>\n",
+    );
+    const result = await compile(uri, "html");
+
+    assert.ok(result, "expected a result");
+    assert.match(result.content, /compiled-output-frame\.marko:3:1\)\n/);
+    assert.match(result.content, /\n> 3 \| <\/div>\n/);
+    // Not where in the compiler it was thrown.
+    assert.doesNotMatch(result.content, /\n\s+at /);
+  });
 });

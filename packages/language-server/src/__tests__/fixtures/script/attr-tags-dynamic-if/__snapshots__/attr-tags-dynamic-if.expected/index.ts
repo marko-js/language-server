@@ -10,7 +10,7 @@ export default Marko._.template((input: Input) => {
   const hoistedFromDynamicMember = Marko._.hoist(
     () => __marko_internal_hoist__hoistedFromDynamicMember,
   );
-  const __marko_internal_tag_1 = custom;
+  const __marko_internal_tag_1 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@a"];
   });
@@ -31,7 +31,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a"),
   });
-  const __marko_internal_tag_2 = custom;
+  const __marko_internal_tag_2 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@a"];
   });
@@ -52,7 +52,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a"),
   });
-  const __marko_internal_tag_3 = custom;
+  const __marko_internal_tag_3 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_3, (input) => {
     input["@a"];
     input["@b"];
@@ -78,7 +78,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a", "b"),
   });
-  const __marko_internal_tag_4 = custom;
+  const __marko_internal_tag_4 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_4, (input) => {
     input["@a"];
     input["@b"];
@@ -118,7 +118,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a", "b", "c", "d"),
   });
-  const __marko_internal_tag_5 = custom;
+  const __marko_internal_tag_5 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
     input["@a"];
     input["@b"];
@@ -146,7 +146,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a", "b"),
   });
-  const __marko_internal_tag_6 = custom;
+  const __marko_internal_tag_6 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
     input["@a"];
   });
@@ -167,7 +167,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a"),
   });
-  const __marko_internal_tag_7 = custom;
+  const __marko_internal_tag_7 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_7, (input) => {
     input["@a"];
   });
@@ -188,7 +188,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a"),
   });
-  const __marko_internal_tag_8 = custom;
+  const __marko_internal_tag_8 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_8, (input) => {
     input["@a"];
     input["@b"];
@@ -217,7 +217,7 @@ export default Marko._.template((input: Input) => {
     ],
     ...Marko._.givenAttrTags("a", "b"),
   });
-  const __marko_internal_tag_9 = custom;
+  const __marko_internal_tag_9 = Marko._.given(custom)[0];
   Marko._.attrTagNames(__marko_internal_tag_9, (input) => {
     input["@a"];
     input["@a"];
@@ -244,7 +244,9 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { hoistedFromStaticMember };
+              readonly [Marko._.scope] = {
+                hoistedFromStaticMember: hoistedFromStaticMember,
+              };
               declare return: Return;
               constructor(_?: Return) {}
             })();
@@ -271,7 +273,9 @@ export default Marko._.template((input: Input) => {
                     });
                   return () => {
                     return new (class MarkoReturn<Return = void> {
-                      readonly [Marko._.scope] = { hoistedFromDynamicMember };
+                      readonly [Marko._.scope] = {
+                        hoistedFromDynamicMember: hoistedFromDynamicMember,
+                      };
                       declare return: Return;
                       constructor(_?: Return) {}
                     })();

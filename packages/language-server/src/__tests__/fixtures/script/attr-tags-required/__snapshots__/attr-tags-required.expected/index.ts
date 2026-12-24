@@ -127,7 +127,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("req"),
     },
   );
-  const __marko_internal_tag_1 = ReqMenu;
+  const __marko_internal_tag_1 = Marko._.given(ReqMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_1, (input) => {
     input["@req"];
   });
@@ -150,7 +150,7 @@ export default Marko._.template((input: Input) => {
       ...Marko._.givenAttrTags("req"),
     },
   );
-  const __marko_internal_tag_2 = flag ? ReqMenu : RMenu;
+  const __marko_internal_tag_2 = Marko._.given(flag ? ReqMenu : RMenu)[0];
   Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
     input["@req"];
   });
@@ -180,12 +180,12 @@ export default Marko._.template((input: Input) => {
       [Marko._.contentFor(__marko_internal_module_2)]: (input: {
         req: Marko.AttrTag<{ content?: Marko.Body }>;
       }) => {
-        const __marko_internal_tag_4 = input.req.content;
+        const __marko_internal_tag_4 = Marko._.given(input.req.content)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_4)({});
         return Marko._.voidReturn;
       },
     });
-    const __marko_internal_tag_5 = Req;
+    const __marko_internal_tag_5 = Marko._.given(Req)[0];
     Marko._.attrTagNames(__marko_internal_tag_5, (input) => {
       input["@req"];
       input["@req"];
@@ -206,7 +206,7 @@ export default Marko._.template((input: Input) => {
         },
       ],
     });
-    const __marko_internal_tag_6 = Req;
+    const __marko_internal_tag_6 = Marko._.given(Req)[0];
     Marko._.attrTagNames(__marko_internal_tag_6, (input) => {
       input["@req"];
     });
@@ -1430,7 +1430,7 @@ export default Marko._.template((input: Input) => {
         return Marko._.voidReturn;
       },
     });
-    const __marko_internal_tag_7 = GenericClassBody;
+    const __marko_internal_tag_7 = Marko._.given(GenericClassBody)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_7)({
       value: 1,
       content: "a",
@@ -1440,7 +1440,7 @@ export default Marko._.template((input: Input) => {
         return Marko._.voidReturn;
       },
     });
-    const __marko_internal_tag_8 = GenericClassBody;
+    const __marko_internal_tag_8 = Marko._.given(GenericClassBody)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_8)({
       value: 1,
       content: "a",

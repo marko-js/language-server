@@ -1,18 +1,15 @@
-import { Project } from "@marko/language-tools";
 import assert from "assert";
 import fs from "fs";
 import path from "path";
-import { CancellationToken, type Range } from "vscode-languageserver";
+import type { Location, LocationLink, Range } from "vscode-languageserver";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import { URI } from "vscode-uri";
 
-import MarkoLanguageService, { documents } from "../service";
+import { TSServer } from "./util/ts-server";
 
-Project.setDefaultTypePaths({
-  internalTypesFile:
-    require.resolve("@marko/language-tools/marko.internal.d.ts"),
-  markoTypesFile: require.resolve("marko/index.d.ts"),
-});
-
+// A `<style/styles>` block types `styles` as an object of its class and id
+// names. TypeScript's language server, reading the template through the
+// content mapper, links each name to the selectors defining it.
 const FILE = path.join(
   __dirname,
   "fixtures",
@@ -20,15 +17,18 @@ const FILE = path.join(
   "style-tag-var",
   "index.marko",
 );
+const code = fs.readFileSync(FILE, "utf-8");
+const doc = TextDocument.create(URI.file(FILE).toString(), "marko", 1, code);
+const usage = doc.positionAt(code.indexOf("class=styles.button") + 13);
+const selector = doc.positionAt(code.indexOf(".button") + 1);
+let tsServer: TSServer;
 
-function open() {
-  const uri = URI.file(FILE).toString();
-  const text = fs.readFileSync(FILE, "utf-8");
-  documents.doOpen({
-    textDocument: { uri, languageId: "marko", version: 1, text },
-  });
-  return documents.get(uri)!;
-}
+before(async () => {
+  tsServer = await TSServer.start(path.join(__dirname, "../../../.."));
+  tsServer.open(FILE, code);
+});
+
+after(() => tsServer.stop());
 
 function overlaps(a: Range, b: Range) {
   const before = (x: Range["start"], y: Range["start"]) =>
@@ -47,158 +47,112 @@ function assertNoOverlap(ranges: Range[]) {
   }
 }
 
+function targetRanges(
+  definition: (Location | LocationLink)[] | Location | null,
+) {
+  const links = Array.isArray(definition)
+    ? definition
+    : definition
+      ? [definition]
+      : [];
+  return links.map((link) =>
+    "targetSelectionRange" in link ? link.targetSelectionRange : link.range,
+  );
+}
+
 describe("style tag var (embedded css module)", () => {
-  // Both the `.button` selector inside the `<style>` block and the
-  // `styles.button` usage should resolve to the same set of references/edits.
-  const cases = {
-    "embedded selector": ".button",
-    "template usage": "class=styles.button",
-  };
-
-  for (const [label, marker] of Object.entries(cases)) {
-    it(`tracks references from the ${label}`, async () => {
-      const doc = open();
-      const code = doc.getText();
-      const position = doc.positionAt(
-        code.indexOf(marker) + marker.indexOf("button"),
-      );
-
-      const references = await MarkoLanguageService.findReferences(
-        doc,
-        { textDocument: doc, position, context: { includeDeclaration: true } },
-        CancellationToken.None,
-      );
-
-      assert.ok(references && references.length >= 3, "expected references");
-      // Declarations (`.button`, `.button:hover`) plus the template usage,
-      // with no overlapping ranges from the script/style plugins.
-      assertNoOverlap(references.map((r) => r.range));
-    });
-
-    it(`renames cleanly from the ${label}`, async () => {
-      const doc = open();
-      const code = doc.getText();
-      const position = doc.positionAt(
-        code.indexOf(marker) + marker.indexOf("button"),
-      );
-
-      const edit = await MarkoLanguageService.doRename(
-        doc,
-        { textDocument: doc, position, newName: "cta" },
-        CancellationToken.None,
-      );
-
-      const edits = edit?.changes?.[doc.uri];
-      assert.ok(edits && edits.length >= 3, "expected rename edits");
-      for (const e of edits) assert.equal(e.newText, "cta");
-      // Overlapping edits would corrupt the document when applied.
-      assertNoOverlap(edits.map((e) => e.range));
-    });
-
-    it(`prepares rename on the bare name from the ${label}`, async () => {
-      const doc = open();
-      const code = doc.getText();
-      const position = doc.positionAt(
-        code.indexOf(marker) + marker.indexOf("button"),
-      );
-
-      const range = await MarkoLanguageService.prepareRename(
-        doc,
-        { textDocument: doc, position },
-        CancellationToken.None,
-      );
-
-      assert.ok(range && "start" in range, "expected a prepareRename range");
-      // The editor selects just `button`, so a new name never gains a stray dot.
+  it("finds every selector and the usage from the usage", async () => {
+    const references = (await tsServer.references(FILE, usage)) || [];
+    // `.button`, `.button:hover` and `styles.button`.
+    assert.equal(references.length, 3);
+    assertNoOverlap(references.map((r) => r.range));
+    for (const { range } of references) {
       assert.equal(doc.getText(range), "button");
-    });
-
-    it(`navigates to the other occurrence from the ${label}`, async () => {
-      const doc = open();
-      const code = doc.getText();
-      const sourceLine = doc.positionAt(code.indexOf(marker)).line;
-      const position = doc.positionAt(
-        code.indexOf(marker) + marker.indexOf("button"),
-      );
-
-      const definition = await MarkoLanguageService.findDefinition(
-        doc,
-        { textDocument: doc, position },
-        CancellationToken.None,
-      );
-
-      const links = Array.isArray(definition)
-        ? definition
-        : definition
-          ? [definition]
-          : [];
-      assert.ok(links.length, "expected a definition target");
-      // cmd+click jumps between the `<style>` selector and the template usage,
-      // landing exactly on the `button` token, not some other occurrence.
-      for (const link of links) {
-        const range =
-          "targetSelectionRange" in link
-            ? link.targetSelectionRange
-            : link.range;
-        assert.notEqual(range.start.line, sourceLine);
-        assert.equal(doc.getText(range), "button");
-      }
-    });
-  }
-
-  it("navigates an id selector to its usage, not itself", async () => {
-    const doc = open();
-    const code = doc.getText();
-    const selectorLine = doc.positionAt(code.indexOf("#main")).line;
-    const position = doc.positionAt(code.indexOf("#main") + 1);
-
-    const definition = await MarkoLanguageService.findDefinition(
-      doc,
-      { textDocument: doc, position },
-      CancellationToken.None,
-    );
-
-    const links = Array.isArray(definition)
-      ? definition
-      : definition
-        ? [definition]
-        : [];
-    assert.ok(links.length, "expected a definition target");
-    // The CSS service's self-pointing `#id` definition is filtered out, landing
-    // on the `main` usage rather than the selector itself.
-    for (const link of links) {
-      const range =
-        "targetSelectionRange" in link ? link.targetSelectionRange : link.range;
-      assert.notEqual(range.start.line, selectorLine);
-      assert.equal(doc.getText(range), "main");
     }
   });
 
-  it("navigates the tag var through normal lookup, not a usage search", async () => {
-    const doc = open();
-    const code = doc.getText();
-    // Cursor on the `styles` tag var in `<style/styles>`.
-    const position = doc.positionAt(code.indexOf("styles") + 1);
-
-    const definition = await MarkoLanguageService.findDefinition(
-      doc,
-      { textDocument: doc, position },
-      CancellationToken.None,
+  it("finds the usage from a selector", async () => {
+    const references = await tsServer.references(FILE, selector);
+    assert.ok(
+      references?.some(({ range }) => range.start.line === usage.line),
+      "expected the template usage",
     );
+  });
 
-    const links = Array.isArray(definition)
-      ? definition
-      : definition
-        ? [definition]
-        : [];
-    assert.ok(links.length, "expected a definition target");
-    // The tag var is not selector content, so it resolves via normal TS lookup
-    // (DefinitionLinks) rather than the selector usage-search (plain Locations).
-    for (const link of links) {
-      assert.ok(
-        "targetSelectionRange" in link,
-        "expected a normal TS definition, not a usage-search location",
-      );
+  it("renames every selector and the usage from the usage", async () => {
+    const edits =
+      (await tsServer.rename(FILE, usage, "cta"))?.changes?.[doc.uri] || [];
+    assert.equal(edits.length, 3);
+    for (const edit of edits) assert.equal(edit.newText, "cta");
+    // Overlapping edits would corrupt the document when applied.
+    assertNoOverlap(edits.map((edit) => edit.range));
+  });
+
+  for (const [label, position] of Object.entries({ usage, selector })) {
+    it(`prepares rename on the bare name from the ${label}`, async () => {
+      const result = await tsServer.prepareRename(FILE, position);
+      const range = result && ("range" in result ? result.range : result);
+      assert.ok(range, "expected a prepareRename range");
+      // The editor selects just `button`, so a new name never gains a dot.
+      assert.equal(doc.getText(range), "button");
+    });
+  }
+
+  it("navigates from the usage to the selectors", async () => {
+    const ranges = targetRanges(await tsServer.definition(FILE, usage));
+    assert.equal(ranges.length, 2);
+    for (const range of ranges) {
+      assert.notEqual(range.start.line, usage.line);
+      assert.equal(doc.getText(range), "button");
     }
+  });
+
+  it("navigates from an id usage to its selector", async () => {
+    const position = doc.positionAt(code.indexOf("id=styles.main") + 10);
+    const ranges = targetRanges(await tsServer.definition(FILE, position));
+    assert.equal(ranges.length, 1);
+    assert.equal(
+      ranges[0].start.line,
+      doc.positionAt(code.indexOf("#main")).line,
+    );
+    assert.equal(doc.getText(ranges[0]), "main");
+  });
+
+  it("navigates to a name with a dash, and to a stylesheet", async () => {
+    const file = path.join(FILE, "../../css-module/navigated.marko");
+    const text = `import css from "./styles.module.css";
+<style/styles>
+  .a-b {}
+</style>
+<p class=[styles["a-b"], css.label]/>
+`;
+    const doc = TextDocument.create(
+      URI.file(file).toString(),
+      "marko",
+      1,
+      text,
+    );
+    tsServer.open(file, text);
+    const read = async (offset: number) =>
+      (await tsServer.definition(file, doc.positionAt(offset))) as Location[];
+    assert.deepEqual(
+      targetRanges(await read(text.indexOf("a-b", 80))).map((range) =>
+        doc.getText(range),
+      ),
+      ["a-b"],
+    );
+    const [stylesheet] = await read(text.indexOf("css.label"));
+    assert.match(
+      "targetUri" in stylesheet ? String(stylesheet.targetUri) : stylesheet.uri,
+      /styles\.module\.css$/,
+    );
+  });
+
+  it("navigates the tag var to its declaration", async () => {
+    const position = doc.positionAt(code.indexOf("id=styles") + 4);
+    const ranges = targetRanges(await tsServer.definition(FILE, position));
+    assert.equal(ranges.length, 1);
+    assert.equal(doc.getText(ranges[0]), "styles");
+    assert.equal(ranges[0].start.line, 0);
   });
 });

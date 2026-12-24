@@ -1,6 +1,6 @@
-export type Input = Marko.ComponentInput<typeof import("./component")>;
+export type Input = Marko.ComponentInput<typeof import("./component.js")>;
 export interface Component extends Marko.ComponentOf<
-  typeof import("./component")
+  typeof import("./component.js")
 > {}
 export default Marko._.template(
   (input: Input) => {
@@ -18,6 +18,6 @@ export default Marko._.template(
     console.log(component);
     Marko._.noop({ component, state, out, input, $global, $signal });
   },
-  Marko._.any as typeof import("./component"),
+  Marko._.any as typeof import("./component.js"),
 );
 //            ^?

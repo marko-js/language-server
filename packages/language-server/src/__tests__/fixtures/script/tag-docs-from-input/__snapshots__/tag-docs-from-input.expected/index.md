@@ -6,10 +6,11 @@
 
 [components/fancy-button.marko](<fixture>/components/fancy-button.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
-A button with a fancy border, see {@link https://example.com/fancy the guide}.  
+    Component: typeof Marko.Component;
+}
+A button with a fancy border, see [the guide](https://example.com/fancy).
 
-*@deprecated* — Use `<plain-button>` instead.  
+*@deprecated* — Use `<plain-button>` instead.
 
 *@see* — https://example.com/fancy-button
   2 | // ^?   ^?
@@ -24,10 +25,11 @@ A button with a fancy border, see {@link https://example.com/fancy the guide}.
 
 [components/fancy-button.marko](<fixture>/components/fancy-button.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
-A button with a fancy border, see {@link https://example.com/fancy the guide}.  
+    Component: typeof Marko.Component;
+}
+A button with a fancy border, see [the guide](https://example.com/fancy).
 
-*@deprecated* — Use `<plain-button>` instead.  
+*@deprecated* — Use `<plain-button>` instead.
 
 *@see* — https://example.com/fancy-button
   2 | // ^?   ^?
@@ -44,7 +46,8 @@ A button with a fancy border, see {@link https://example.com/fancy the guide}.
 
 [components/plain-button.marko](<fixture>/components/plain-button.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A plain button.
   4 | //    ^?
   5 | <no-input/>
@@ -60,6 +63,8 @@ A plain button.
 
 [components/no-input.marko](<fixture>/components/no-input.marko)
 (alias) const NoInput: Marko.Template<Input, void> & {
+    Component: typeof Marko.Component;
+}
   6 | //  ^?
   7 | <generic-list items=[1, 2]/>
   8 | //  ^?
@@ -73,8 +78,9 @@ A plain button.
      |     ^ Custom Marko tag discovered from:
 
 [components/generic-list.marko](<fixture>/components/generic-list.marko)
-(alias) const Input: Marko.TemplateOf<(<T>(input: Input<T>) => void)> & {
----
+(alias) const Input: Marko.TemplateOf<<T>(input: Input<T>) => void> & {
+    Component: typeof Marko.Component;
+}
 A list of any items.
    8 | //  ^?
    9 | <dir-button/>
@@ -90,7 +96,8 @@ A list of any items.
 
 [components/dir-button/index.marko](<fixture>/components/dir-button/index.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A button in a directory of its own.
   10 | //  ^?
   11 | <ShinyButton/>
@@ -106,7 +113,8 @@ A button in a directory of its own.
 
 [components/ShinyButton.marko](<fixture>/components/ShinyButton.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A button that shines.
   12 | //  ^?
   13 | <class-counter start=1/>
@@ -122,7 +130,8 @@ A button that shines.
 
 [components/class-counter.marko](<fixture>/components/class-counter.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Component;
+}
 Counts clicks, with the Class API.
   14 | //  ^?
   15 | <tags-counter start=1/>
@@ -138,8 +147,7 @@ Counts clicks, with the Class API.
 
 [tags/tags-counter.marko](<fixture>/tags/tags-counter.marko)
 (alias) const Input: Marko.Template<Input, void>
----
-Counts clicks, with the Tags API.  
+Counts clicks, with the Tags API.
 
 *@deprecated* — Use `<class-counter>` instead.
   16 | //  ^?
@@ -156,7 +164,8 @@ Counts clicks, with the Tags API.
 
 [lib/button-impl.marko](<fixture>/lib/button-impl.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A button registered under another name in `marko.json`.
   18 | //  ^?
   19 | <typed-button label="Go"/>
@@ -172,7 +181,8 @@ A button registered under another name in `marko.json`.
 
 [lib/typed-button.marko](<fixture>/lib/typed-button.marko)
 (alias) const Input: Marko.Template<Input, void> & {
----
+    Component: typeof Marko.Component;
+}
 A button typed by its declaration.
   20 | //  ^?
   21 | <split-button label="Go"/>
@@ -188,6 +198,8 @@ A button typed by its declaration.
 
 [components/split-button/index.marko](<fixture>/components/split-button/index.marko)
 (alias) const SplitButton: Marko.Template<Input, void> & {
+    Component: typeof import("./components/split-button/component");
+}
   22 | //  ^?
   23 | <missing-types-button/>
   24 | //  ^?
@@ -201,20 +213,20 @@ A button typed by its declaration.
      |     ^ Custom Marko tag discovered from:
 
 [lib/missing-types-button.marko](<fixture>/lib/missing-types-button.marko)
+any
   24 | //  ^?
   25 | // Named again: its missing declaration is reported once, at the first tag.
   26 | <missing-types-button/>
 ```
 
 ## Diagnostics
-### Ln 23, Col 2
+### Ln 1, Col 1
 ```marko
-  21 | <split-button label="Go"/>
-  22 | //  ^?
-> 23 | <missing-types-button/>
-     |  ^^^^^^^^^^^^^^^^^^^^ Cannot find module './lib/missing-types-button.d.marko' or its corresponding type declarations.
-  24 | //  ^?
-  25 | // Named again: its missing declaration is reported once, at the first tag.
-  26 | <missing-types-button/>
+> 1 | <fancy-button label="Go"/>
+    | ^ Virtual code produced by the content mapper '@marko/language-tools' has problems with no corresponding location in this file.
+  - Cannot find module './lib/missing-types-button.d.marko' or its corresponding type declarations.
+  2 | // ^?   ^?
+  3 | <plain-button label="Go"/>
+  4 | //    ^?
 ```
 

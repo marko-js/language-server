@@ -31,7 +31,7 @@ export default Marko._.template((input: Input) => {
               );
             return () => {
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { b };
+                readonly [Marko._.scope] = { b: b };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
@@ -49,7 +49,7 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { a };
+              readonly [Marko._.scope] = { a: a };
               declare return: Return;
               constructor(_?: Return) {}
             })();
@@ -71,7 +71,7 @@ export default Marko._.template((input: Input) => {
                 });
               return () => {
                 return new (class MarkoReturn<Return = void> {
-                  readonly [Marko._.scope] = { c };
+                  readonly [Marko._.scope] = { c: c };
                   declare return: Return;
                   constructor(_?: Return) {}
                 })();

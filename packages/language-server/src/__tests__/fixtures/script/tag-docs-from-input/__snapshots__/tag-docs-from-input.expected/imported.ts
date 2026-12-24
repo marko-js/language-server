@@ -8,14 +8,14 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
   const $global = Marko._.any as Marko.Global;
   const Button = Marko._.hoist(() => __marko_internal_hoist__Button);
   const buttonId = Marko._.hoist(() => __marko_internal_hoist__buttonId);
-  const __marko_internal_tag_1 = FancyButton;
+  const __marko_internal_tag_1 = Marko._.given(FancyButton)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_1)(
     //                             ^?
     {
       label: "Go",
     },
   );
-  const __marko_internal_tag_2 = FancyButton;
+  const __marko_internal_tag_2 = Marko._.given(FancyButton)[0];
   Marko._.renderDynamicTag(__marko_internal_tag_2)(
     // ^?
     {
@@ -30,15 +30,17 @@ const Input: Marko.Template<Input, void> = Marko._.template((input: Input) => {
         value: FancyButton,
       },
     );
-    const __marko_internal_tag_4 = Button;
+    const __marko_internal_tag_4 = Marko._.given(Button)[0];
     Marko._.renderDynamicTag(__marko_internal_tag_4)({
       label: "Go",
     });
-    const __marko_internal_tag_5 = Marko._.fallbackTemplate(
-      // @ts-ignore
-      ShinyButton,
-      __marko_internal_module_2().default,
-    );
+    const __marko_internal_tag_5 = Marko._.given(
+      Marko._.fallbackTemplate(
+        // @ts-ignore
+        ShinyButton,
+        __marko_internal_module_2().default,
+      ),
+    )[0];
     Marko._.renderDynamicTag(__marko_internal_tag_5)(
       // ^?
       {},

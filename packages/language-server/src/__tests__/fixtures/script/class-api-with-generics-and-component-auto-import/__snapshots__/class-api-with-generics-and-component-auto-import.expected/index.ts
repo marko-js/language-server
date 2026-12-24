@@ -1,7 +1,7 @@
 export interface Input<T> {
   value: T;
 }
-import type Component from "./component";
+import type Component from "./component.js";
 export type { Component };
 const Input = Marko._.templateOf(
   <T,>(input: Input<T>) => {
@@ -19,7 +19,7 @@ const Input = Marko._.templateOf(
     console.log(component.input);
     Marko._.noop({ component, state, out, input, $global, $signal });
   },
-  Marko._.any as typeof import("./component"),
+  Marko._.any as typeof import("./component.js"),
 );
 export default Input;
 //                      ^?

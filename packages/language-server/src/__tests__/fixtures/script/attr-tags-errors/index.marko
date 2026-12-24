@@ -161,3 +161,10 @@ static declare const anyBody: Marko.Body<[unknown]>;
     <@a/>
   </for>
 </>
+
+// A function's params in a <for> on a generic tag
+<gtabs selected="Home">
+  <for|name| of=["Home", "Help"]>
+    <@tab value=name label=(i => name + i.toUpperCase())/>
+  </for>
+</gtabs>

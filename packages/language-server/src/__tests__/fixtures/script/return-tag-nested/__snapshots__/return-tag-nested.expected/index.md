@@ -25,8 +25,8 @@
 ```marko
 > 1 | <test-tag|a|>
     |  ^^^^^^^^ Type of computed property's value is '(a: "a") => Void', which is not assignable to type 'Body<["a"], { value: "a" | "b"; }>'.
-  Call signature return types 'Void' and 'MarkoReturn<{ value: "a" | "b"; }>' are incompatible.
-    The types of 'return' are incompatible between these types.
+  Type 'Void' is not assignable to type 'MarkoReturn<{ value: "a" | "b"; }>'.
+    Types of property 'return' are incompatible.
       Type 'void' is not assignable to type '{ value: "a" | "b"; }'.
   2 |   ${a}
   3 | //  ^?
@@ -39,7 +39,7 @@
   13 |
 > 14 | <test-tag>
      |  ^^^^^^^^ Type of computed property's value is '() => MarkoReturn<{ value: "c"; }>', which is not assignable to type 'Body<["a"], { value: "a" | "b"; }>'.
-  Call signature return types 'MarkoReturn<{ value: "c"; }>' and 'MarkoReturn<{ value: "a" | "b"; }>' are incompatible.
+  Type 'MarkoReturn<{ value: "c"; }>' is not assignable to type 'MarkoReturn<{ value: "a" | "b"; }>'.
     The types of 'return.value' are incompatible between these types.
       Type '"c"' is not assignable to type '"a" | "b"'.
   15 |   <return="c" as const/>

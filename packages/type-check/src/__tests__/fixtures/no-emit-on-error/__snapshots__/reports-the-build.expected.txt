@@ -1,0 +1,8 @@
+exit 2
+
+tsconfig.json: templates are emitted without types; set "declaration": true to emit them.
+
+dist/emits-on-error/error.d.ts
+dist/emits-on-error/error.js
+dist/emits-on-error/written.d.marko.ts
+dist/emits-on-error/written.marko

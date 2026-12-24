@@ -59,7 +59,7 @@ export default Marko._.template((input: Input) => {
     __marko_internal_module_1().default._({
       start: "bad",
     });
-    const __marko_internal_tag_2 = Counter;
+    const __marko_internal_tag_2 = Marko._.given(Counter)[0];
     {
       const countByName = Marko._.returned(() => __marko_internal_rendered_2);
       const __marko_internal_rendered_2 = Marko._.renderDynamicTag(
@@ -67,7 +67,7 @@ export default Marko._.template((input: Input) => {
       )({
         start: 2,
       });
-      const __marko_internal_tag_3 = Counter;
+      const __marko_internal_tag_3 = Marko._.given(Counter)[0];
       {
         const countDynamic = Marko._.returned(
           () => __marko_internal_rendered_3,
@@ -84,7 +84,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_4 = Generic;
+        const __marko_internal_tag_4 = Marko._.given(Generic)[0];
         Marko._.renderDynamicTag(__marko_internal_tag_4)({
           value: 1,
           //                         ^?
@@ -93,7 +93,7 @@ export default Marko._.template((input: Input) => {
             return Marko._.voidReturn;
           },
         });
-        const __marko_internal_tag_5 = JsTags;
+        const __marko_internal_tag_5 = Marko._.given(JsTags)[0];
         {
           const name = Marko._.returned(() => __marko_internal_rendered_5);
           const __marko_internal_rendered_5 = Marko._.renderDynamicTag(

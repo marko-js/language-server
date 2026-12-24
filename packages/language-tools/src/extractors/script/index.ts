@@ -1,9 +1,10 @@
-import type { types as t } from "@marko/compiler";
-import type { TagDefinition, TaglibLookup } from "@marko/compiler/babel-utils";
+import type { Lookup, Project, Tag } from "@marko/compiler/project";
+import type * as t from "@marko/compiler/types";
+import fs from "fs";
 import path from "path";
 import { relativeImportPath } from "relative-import-path";
-import type TS from "typescript/lib/tsserverlibrary";
 
+import { SpanMapFeature } from "../../content-mapper/protocol";
 import {
   isControlFlowTag,
   type Node,
@@ -13,11 +14,15 @@ import {
   type Repeatable,
   type Repeated,
 } from "../../parser";
-import { Extractor } from "../../util/extractor";
-import { findStyleSelectors } from "../../util/find-style-selectors";
+import { getStyleModuleSelectors } from "../../util/find-style-selectors";
 import { normalizePath } from "../../util/normalize-path";
-import type { Meta } from "../../util/project";
-import { writeStyleModuleType } from "../css-module";
+import {
+  aliasFeatures,
+  isSpace,
+  SpanMapWriter,
+} from "../../util/span-map-writer";
+import { writeStyleModule } from "../css-module";
+import { ScriptLang } from "./script-lang";
 import {
   crawlProgramScope,
   getBoundAttrRange,
@@ -30,11 +35,7 @@ import {
 } from "./util/attach-scopes";
 import { getComponentFilename } from "./util/get-component-filename";
 import { getComponentName } from "./util/get-component-name";
-import {
-  detectAPIFromFileName,
-  getRuntimeAPI,
-  RuntimeAPI,
-} from "./util/get-runtime-api";
+import { getRuntimeAPI, RuntimeAPI } from "./util/get-runtime-api";
 import { isTextOnlyScript } from "./util/is-text-only-script";
 import getJSDocInputType from "./util/jsdoc-input-type";
 import { ScriptParser } from "./util/script-parser";
@@ -50,13 +51,18 @@ const REG_EXT = /(?<=[/\\][^/\\]+)\.[^.]+$/;
 const REG_BLOCK = /\s*{/y;
 const REG_NEW_LINE = /^|(\r?\n)/g;
 const REG_ATTR_ARG_LITERAL = /(["'])((?:\\.|(?!\1)[^\\])*)\1\s*([,)])/y;
-const REG_TAG_IMPORT = /(?<=(['"]))<([^'">]+)>(?=\1)/;
+const REG_TAG_IMPORT = /^<([^>]+)>$/;
+// Of a linked package, the declaration of one is imported.
+const REG_TEMPLATE = /(?:\.d\.marko\.js|\.marko)$/;
+const REG_TAG_IMPORT_CALL = /\bimport\(\s*(['"])<([^'">]+)>\1/g;
 const REG_INPUT_TYPE = /\s*(interface|type)\s+Input\b/y;
 const REG_OBJECT_PROPERTY = /^[_$a-z][_$a-z0-9]*$/i;
 // Match https://www.typescriptlang.org/docs/handbook/triple-slash-directives.html#-reference-path- and https://www.typescriptlang.org/docs/handbook/intro-to-js-ts.html#ts-check
-const REG_COMMENT_PRAGMA = /\/\/(?:\s*@ts-|\/\s*<)/y;
-const REG_TAG_NAME_IDENTIFIER = /^[A-Z][a-zA-Z0-9_$]+$/;
-const REG_NODE_MODULES = /[\\/]node_modules[\\/]/;
+const REG_COMMENT_PRAGMA = /\/\/(?:\s*@ts-(?:no)?check\b|\/\s*<)/y;
+// As TypeScript reads one, from after the comment's own `//`, `/*` or `<!--`.
+const REG_COMMENT_DIRECTIVE = /[/*]*\s*@ts-(ignore|expect-error)\b/y;
+const REG_LINE_OF_TEXT = /\S[^\n]*\n/;
+const REG_TAG_NAME_IDENTIFIER = /^[A-Z][a-zA-Z0-9_$]*$/;
 const IF_TAG_ALTERNATES = new WeakMap<IfTag, IfTagAlternates>();
 const TAG_ID = new WeakMap<Node.Tag, number>();
 const RENDER_VAR = new WeakMap<Node.Tag, string>();
@@ -70,6 +76,10 @@ const TAGS_API_TAG = new WeakSet<Node.Tag>();
 const MODULE_TAG = new WeakSet<Node.Tag>();
 const WROTE_COMMENT = new WeakSet<Node.Comment>();
 const START_OF_FILE: Range = { start: 0, end: 0 };
+// `Run.Context` is the type, which a route file has its own of. The module is only
+// named for an incremental build to check the template again when route types
+// change, and not by an import statement, which would attract the user's own.
+const RUN_CONTEXT = `[Run.Context, typeof import("@marko/run")][0]`;
 
 type ProcessedBody = {
   content: Repeatable<Node.ChildNode>;
@@ -113,29 +123,61 @@ type AttrTagTree = {
  * Iterate over the Marko CST and extract all the script content.
  */
 
-export enum ScriptLang {
-  js = "js",
-  ts = "ts",
+export { ScriptLang };
+
+/**
+ * The TypeScript features the script serves; the Marko language server
+ * formats, folds and outlines templates itself.
+ */
+export const scriptFeatures =
+  SpanMapFeature.All &
+  ~(
+    SpanMapFeature.Formatting |
+    SpanMapFeature.FoldingRanges |
+    SpanMapFeature.SelectionRanges |
+    SpanMapFeature.DocumentSymbols |
+    SpanMapFeature.SemanticTokens |
+    SpanMapFeature.LinkedEditing |
+    SpanMapFeature.AutoInsert |
+    SpanMapFeature.CodeLens
+  );
+
+/**
+ * A bound attribute's name copied into its change handler's (eg
+ * `valueChange`), for diagnostics alone: TypeScript must not rename it.
+ */
+const changeHandlerNameFeatures = SpanMapFeature.None;
+
+/** The name a mutation assigns to. */
+function getMutatedRange({ start, binding }: Mutation): Range {
+  return { start, end: start + binding.name.length };
 }
 
 export interface ExtractScriptOptions {
-  /** @deprecated Not used: a JS template's JSDoc `Input` is read without it. */
-  ts?: typeof TS;
   parsed: Parsed;
-  lookup: TaglibLookup;
-  scriptLang: ScriptLang;
+  project: Project;
   /**
-   * @deprecated Not used: a template's type reads the runtime's methods
-   * from its types.
+   * What the template imports a file a tag of no known package names by (eg
+   * `Project.getTagFileImport`), by default the file as named.
    */
-  runtimeTypesCode?: string;
-  translator: Meta["config"]["translator"];
+  getTagFileImport?: (file: string) => string;
+  scriptLang: ScriptLang;
+  interop: boolean;
+  /** Unmapped text the script starts with, eg type references. */
+  header?: string;
   /**
    * Whether the project has `@marko/run`'s types: `$global` is their context,
    * and a template where either API can be used exports `"~api"` for them.
    */
   markoRun?: boolean;
+  /** Whether TypeScript reads JavaScript, as it does unless this is `false`. */
+  allowJs?: boolean;
 }
+
+/**
+ * The TypeScript (or JSDoc typed JavaScript) checked in place of a template,
+ * with its span map back to the template.
+ */
 export function extractScript(opts: ExtractScriptOptions) {
   return new ScriptExtractor(opts).end();
 }
@@ -157,11 +199,14 @@ class ScriptExtractor {
   #hasDirectives = false;
   #interop: boolean;
   #markoRun: boolean;
+  #allowJs: boolean;
   #parsed: Parsed;
-  #extractor: Extractor;
+  #extractor: SpanMapWriter;
   #ast: ScriptParser;
   #read: Parsed["read"];
-  #lookup: TaglibLookup;
+  #project: Project;
+  #lookup: Lookup;
+  #getTagFileImport: ExtractScriptOptions["getTagFileImport"];
   #scriptLang: ScriptLang;
   #mutations: Repeatable<Mutation>;
   /** Whether the template declares its `Input` itself. */
@@ -176,21 +221,32 @@ class ScriptExtractor {
   #attrTagTrees = new WeakMap<Node.Tag, AttrTagTree | undefined>();
   #closeBrackets: number[] = [0];
   constructor(opts: ExtractScriptOptions) {
-    const { parsed, lookup, scriptLang } = opts;
-    const { api, interop } = getRuntimeAPI(
-      opts.translator,
-      opts.lookup,
-      parsed,
-    );
+    const { parsed, project, scriptLang } = opts;
+    const lookup = project.lookup(path.dirname(parsed.filename));
+    if (lookup.error) throw new Error(lookup.error);
     this.#code = parsed.code;
     this.#filename = parsed.filename;
-    this.#api = api;
-    this.#interop = interop;
+    this.#api = getRuntimeAPI(lookup, parsed);
+    this.#interop = opts.interop;
     this.#markoRun = !!opts.markoRun;
+    this.#allowJs = opts.allowJs !== false;
     this.#scriptLang = scriptLang;
     this.#parsed = parsed;
     this.#lookup = lookup;
-    this.#extractor = new Extractor(parsed);
+    this.#project = project;
+    this.#getTagFileImport = opts.getTagFileImport;
+    this.#extractor = new SpanMapWriter(parsed.code, scriptFeatures);
+    this.#extractor.replacements = this.#getTagImportCalls();
+    if (opts.header) this.#extractor.write(opts.header);
+    const importOffset = getImportInsertOffset(parsed);
+    if (importOffset !== undefined) {
+      // Where TypeScript adds an import to a template without one: the first
+      // span past the header. The spaces keep it apart from its neighbours.
+      this.#extractor
+        .write(" ")
+        .mark(importOffset, SpanMapFeature.CodeActions)
+        .write(isLineBreakAt(parsed.code, importOffset) ? "\n" : " ");
+    }
     this.#ast = new ScriptParser(parsed);
     this.#read = parsed.read.bind(parsed);
     this.#mutations = crawlProgramScope(this.#parsed, this.#ast);
@@ -222,40 +278,18 @@ class ScriptExtractor {
           break;
         case NodeType.Export: {
           this.#writeComments(node);
-          this.#extractor.copy(node).write("\n");
+          this.#copyModule(node, node.end);
+          this.#extractor.write("\n");
           break;
         }
         case NodeType.Import: {
-          const tagImportMatch = REG_TAG_IMPORT.exec(this.#read(node));
+          // Copied with its line break: TypeScript adds an import after the
+          // line break following another.
+          const end = node.end + lineBreakLength(this.#code, node.end);
+          const lineBreak = end === node.end ? "\n" : "";
           this.#writeComments(node);
-
-          if (tagImportMatch) {
-            // Here we're looking for Marko's shorthand imports for tags and pre-resolving them so typescript knows what we're loading.
-            const [, , tagName] = tagImportMatch;
-            const templatePath = resolveTagImport(
-              this.#filename,
-              this.#lookup.getTag(tagName),
-            );
-            if (templatePath) {
-              const [{ length }] = tagImportMatch;
-              const fromStart = node.start + tagImportMatch.index;
-              const fromEnd = fromStart + length;
-              this.#extractor
-                .copy({
-                  start: node.start,
-                  end: fromStart,
-                })
-                .write(templatePath)
-                .copy({
-                  start: fromEnd,
-                  end: node.end,
-                })
-                .write("\n");
-              break;
-            }
-          }
-
-          this.#extractor.copy(node).write("\n");
+          this.#copyModule(node, end);
+          this.#extractor.write(lineBreak);
           break;
         }
         case NodeType.Static: {
@@ -268,7 +302,9 @@ class ScriptExtractor {
             end--;
           }
 
-          this.#extractor.copy({ start, end }).write("\n");
+          // After a space: what follows the line break copied with an
+          // import before it maps to the start of this line, not into it.
+          this.#extractor.write(" ").copy({ start, end }).write("\n");
           break;
         }
       }
@@ -279,6 +315,17 @@ class ScriptExtractor {
     let jsDocTemplateTagsStr = "";
     const isExternalComponentFile =
       !componentClassBody && componentFileName !== undefined;
+    // TypeScript imports a `.ts` file as `.js`, and a `.mts` as `.mjs`.
+    const componentImport =
+      isExternalComponentFile &&
+      `"${relativeImportPath(this.#filename, componentFileName).replace(REG_EXT, (ext) => ext.replace("t", "j"))}"`;
+    // TypeScript reports a component it cannot read once, at the template's
+    // start, and not again for each use of a type from it.
+    const isUntypedComponent =
+      isExternalComponentFile && !this.#allowJs && isUntyped(componentFileName);
+    const componentModule = isUntypedComponent
+      ? "any"
+      : `typeof import(${componentImport})`;
 
     if (inputType) {
       if (inputType.typeParameters) {
@@ -316,7 +363,7 @@ class ScriptExtractor {
           isExternalComponentFile
             ? // A split component's input is its component's, by Marko's own
               // type for it: a declaration of the template names nothing else.
-              `export type Input = Marko.ComponentInput<typeof import("${stripExt(relativeImportPath(this.#filename, componentFileName))}")>;\n`
+              `export type Input = Marko.ComponentInput<${componentModule}>;\n`
             : `export interface Input {}\n`,
         );
       } else {
@@ -334,11 +381,18 @@ class ScriptExtractor {
     let componentValue = "Marko.Component";
     if (this.#api === RuntimeAPI.class) {
       if (isExternalComponentFile) {
-        const componentImport = `"${stripExt(relativeImportPath(this.#filename, componentFileName))}"`;
-        componentValueType = `typeof import(${componentImport})`;
+        componentValueType = componentModule;
         componentValue = this.#getCastedType(componentValueType);
         if (this.#scriptLang === ScriptLang.ts) {
-          if (typeArgsStr) {
+          if (isUntypedComponent) {
+            this.#extractor
+              .write(`export type Component${typeParamsStr} = any;\n`)
+              .write(
+                `${varShared("noop")}(${varShared("any")} as typeof import(`,
+              )
+              .anchor(START_OF_FILE)
+              .write(`${componentImport}));\n`);
+          } else if (typeArgsStr) {
             this.#extractor.write(
               `import type Component from ${componentImport};\nexport type { Component };\n`,
             );
@@ -346,7 +400,7 @@ class ScriptExtractor {
             // Its component file's (a class, or an object), by Marko's own
             // type for it.
             this.#extractor.write(
-              `export interface Component extends Marko.ComponentOf<typeof import(${componentImport})> {}\n`,
+              `export interface Component extends Marko.ComponentOf<${componentModule}> {}\n`,
             );
           }
         } else {
@@ -356,7 +410,7 @@ class ScriptExtractor {
             );
           } else {
             this.#extractor.write(
-              `/** @typedef {Marko.ComponentOf<typeof import(${componentImport})>} Component */\n`,
+              `/** @typedef {Marko.ComponentOf<${componentModule}>} Component */\n`,
             );
           }
         }
@@ -401,7 +455,11 @@ class ScriptExtractor {
     const componentName = getComponentName(this.#filename);
     const exportName = this.#declaresInput
       ? "Input"
-      : componentName && !this.#code.includes(componentName)
+      : componentName &&
+          // What the code around it uses.
+          componentName !== "Marko" &&
+          componentName !== "Component" &&
+          !this.#code.includes(componentName)
         ? componentName
         : undefined;
 
@@ -456,7 +514,7 @@ class ScriptExtractor {
         : ""
     }\
   const $signal = ${this.#getCastedType("AbortSignal")};
-  const $global = ${this.#getCastedType(this.#markoRun ? "Run.Context" : "Marko.Global")};\n`);
+  const $global = ${this.#getCastedType(this.#markoRun ? RUN_CONTEXT : "Marko.Global")};\n`);
 
     const body = this.#processBody(program); // TODO: handle top level attribute tags.
     const bindings = getProgramBindings(program);
@@ -465,7 +523,10 @@ class ScriptExtractor {
       for (const binding of bindings.all) {
         this.#extractor
           .write("const ")
-          .copy(binding.sources)
+          .copy(
+            binding.sources,
+            binding.shorthand ? ~SpanMapFeature.Rename : undefined,
+          )
           .write(
             ` = ${varShared("hoist")}(() => ${varLocal(`hoist__${binding.name}`)});\n`,
           );
@@ -479,22 +540,27 @@ class ScriptExtractor {
         if (bindings.vars) {
           for (const binding of bindings.vars) {
             this.#extractor
-              .write(`var ${varLocal(`hoist__${binding.name}`)} = `)
-              .copy(binding.sources[0])
-              .write(";\n");
+              // Not mapped: one from a pattern is renamed as that is written.
+              .write(
+                `var ${varLocal(`hoist__${binding.name}`)} = ${binding.name};\n`,
+              );
           }
         }
 
         if (bindings.hoists) {
+          // Each name reports problems where the hoisted variable is declared,
+          // and nothing else: the declaration has its own mapped copy.
+          let sep = SEP_EMPTY;
+          this.#extractor.write("var {");
+          for (const binding of bindings.hoists) {
+            this.#extractor
+              .write(sep)
+              .copy(binding.sources[0], SpanMapFeature.None)
+              .write(`: ${varLocal(`hoist__${binding.name}`)}`);
+            sep = SEP_COMMA_SPACE;
+          }
           this.#extractor.write(
-            `var {${bindings.hoists
-              .map(
-                (binding) =>
-                  `${binding.name}: ${varLocal(`hoist__${binding.name}`)}`,
-              )
-              .join(
-                SEP_COMMA_SPACE,
-              )}} = ${varShared("hoisted")}(${this.#getBodyHoistScopeExpression(program.body)!});\n`,
+            `} = ${varShared("hoisted")}(${this.#getBodyHoistScopeExpression(program.body)!});\n`,
           );
         }
       }
@@ -534,6 +600,47 @@ class ScriptExtractor {
     this.#writeComments(program);
   }
 
+  /** Copies an import or export, with a tag it is from (`"<tag>"`) by its path. */
+  #copyModule(node: Node.Import | Node.Export, end: number) {
+    const parsed =
+      node.type === NodeType.Import
+        ? this.#ast.import(node)
+        : this.#ast.export(node);
+    const source = parsed && "source" in parsed && parsed.source;
+    const match = source && REG_TAG_IMPORT.exec(source.value);
+    const templatePath = match && this.#tagImport(match[1]);
+    let { start } = node;
+    if (templatePath) {
+      this.#extractor
+        .copy({ start, end: source.start! + 1 })
+        .write(templatePath);
+      start = source.end! - 1;
+    }
+    this.#extractor.copy({ start, end });
+  }
+
+  /**
+   * The `<tag>` of each `import("<tag>")`, written as the tag's file where it
+   * is copied: TypeScript resolves a specifier itself.
+   */
+  #getTagImportCalls() {
+    let calls: SpanMapWriter["replacements"];
+    if (this.#code.includes("import(")) {
+      for (const match of this.#code.matchAll(REG_TAG_IMPORT_CALL)) {
+        const text = this.#tagImport(match[2]);
+        if (text) {
+          const end = match.index + match[0].length - 1;
+          (calls ||= []).push({
+            start: end - match[2].length - 2,
+            end,
+            text,
+          });
+        }
+      }
+    }
+    return calls;
+  }
+
   #writeCommentPragmas(program: Node.Program) {
     const firstComments = program.static.length
       ? program.static[0].comments
@@ -551,10 +658,62 @@ class ScriptExtractor {
     }
   }
 
-  #writeComments(node: Node.Commentable) {
+  /**
+   * Applies a tag's `// @ts-ignore` or `// @ts-expect-error` to what was
+   * generated for it from `start` on. TypeScript reads one written as a
+   * comment for the next generated line, which is not the next one here.
+   */
+  #writeDirectives(tag: Node.Tag | Node.AttrTag, start: number) {
+    let directive: { comment: Range; expect: boolean } | undefined;
+    for (const comment of tag.comments || []) {
+      REG_COMMENT_DIRECTIVE.lastIndex = comment.value.start;
+      const match = REG_COMMENT_DIRECTIVE.exec(this.#code);
+      if (
+        match &&
+        !WROTE_COMMENT.has(comment) &&
+        this.#isAboveLineOf(comment, tag)
+      ) {
+        WROTE_COMMENT.add(comment);
+        directive = { comment, expect: match[1] !== "ignore" };
+      }
+    }
+    if (directive) {
+      this.#extractor.suppress(directive.comment, start, directive.expect);
+    }
+  }
+
+  /**
+   * Whether a comment is right above the line a node starts on (or on it), as
+   * a directive is for the next line: not above text on a line of its own.
+   */
+  #isAboveLineOf(
+    comment: Range,
+    { comments, start }: Node.Commentable & Range,
+  ) {
+    let between = "";
+    let pos = comment.end;
+    for (const other of comments!) {
+      if (other.start >= pos) {
+        between += this.#code.slice(pos, other.start);
+        pos = other.end;
+      }
+    }
+    return !REG_LINE_OF_TEXT.test(between + this.#code.slice(pos, start));
+  }
+
+  #writeComments(node: Node.Commentable & Range & { type: NodeType }) {
     if (node.comments) {
+      // Applied by `#writeDirectives`.
+      const skipDirectives =
+        node.type === NodeType.Tag || node.type === NodeType.AttrTag;
       for (const comment of node.comments) {
-        if (!WROTE_COMMENT.has(comment)) {
+        if (
+          !WROTE_COMMENT.has(comment) &&
+          !(
+            this.#testAtIndex(REG_COMMENT_DIRECTIVE, comment.value.start) &&
+            (skipDirectives || !this.#isAboveLineOf(comment, node))
+          )
+        ) {
           if (this.#code.charAt(comment.start + 1) === "/") {
             this.#extractor.write("//").copy(comment.value).write("\n");
           } else if (this.#code.charAt(comment.start + 1) === "!") {
@@ -664,6 +823,7 @@ constructor(_) {}
               }
 
               this.#writeComments(child);
+              const ifStart = this.#extractor.length;
               this.#extractor.write("if (");
               this.#writeCondition(
                 child,
@@ -672,6 +832,7 @@ constructor(_) {}
               );
               // On its own line: the condition can end in a line comment.
               this.#extractor.write("\n) {\n");
+              this.#writeDirectives(child, ifStart);
 
               const ifBody = this.#processBody(child);
               if (ifBody?.content) {
@@ -690,6 +851,7 @@ constructor(_) {}
               if (alternates) {
                 for (const { node, condition } of alternates) {
                   this.#writeComments(node);
+                  const alternateStart = this.#extractor.length;
 
                   if (condition) {
                     this.#extractor
@@ -704,6 +866,7 @@ constructor(_) {}
                     this.#writeCondition(node, undefined);
                     this.#extractor.write(") {\n");
                   }
+                  this.#writeDirectives(node, alternateStart);
 
                   const alternateBody = this.#processBody(node);
                   if (alternateBody?.content) {
@@ -733,6 +896,7 @@ constructor(_) {}
               break;
             }
             case "for": {
+              const forStart = this.#extractor.length;
               if (hasHoists(child)) {
                 this.#extractor.write(
                   `const ${this.#getRenderVar(child, true)} = `,
@@ -740,10 +904,9 @@ constructor(_) {}
               }
 
               this.#extractor
-                .write(
-                  `${varShared(getForTagRuntime(this.#parsed, child))}({\n`,
-                )
-                .anchor(child.name);
+                .write(`${varShared(getForTagRuntime(this.#parsed, child))}(`)
+                .anchor(child.name)
+                .write("{\n");
               // Each attribute ends its line, as the input does.
               this.#extractor
                 .write(this.#writeAttrs(child) ? "},\n" : "\n},\n")
@@ -756,6 +919,7 @@ constructor(_) {}
               }
 
               this.#extractor.write("\n) => {\n");
+              this.#writeDirectives(child, forStart);
 
               const body = this.#processBody(child);
 
@@ -775,12 +939,14 @@ constructor(_) {}
             }
             case "while": {
               this.#writeComments(child);
+              const whileStart = this.#extractor.length;
               this.#extractor.write("while (\n");
               this.#writeCondition(
                 child,
                 this.#getRangeWithoutTrailingComma(child.args?.value),
               );
               this.#extractor.write("\n) {\n");
+              this.#writeDirectives(child, whileStart);
 
               const body = this.#processBody(child);
               if (body?.content) {
@@ -824,21 +990,14 @@ constructor(_) {}
    * as a function: its import is written once, and TypeScript types it once.
    */
   #writeTemplates() {
-    for (const [importPath, { name, tag }] of this.#modules) {
-      // Its type alone, which JavaScript (that cannot declare a function)
-      // casts to. Within the specifier, where an anchor maps a problem with
-      // it whole.
-      if (this.#scriptLang === ScriptLang.ts) {
-        this.#extractor
-          .write(`declare function ${name}(): typeof import("`)
-          .anchor(tag)
-          .write(`${importPath}");\n`);
-      } else {
-        this.#extractor
-          .write(`function ${name}() {\nreturn /** @type {typeof import("`)
-          .anchor(tag)
-          .write(`${importPath}")} */(${varShared("any")});\n}\n`);
-      }
+    for (const [importPath, { name }] of this.#modules) {
+      // Not mapped to its tag (`tag`), as TypeScript 7 hints TS7016 at every
+      // mapped file in `node_modules` (microsoft/TypeScript#65350).
+      this.#extractor.write(
+        this.#scriptLang === ScriptLang.ts
+          ? `declare function ${name}(): typeof import("${importPath}");\n`
+          : `function ${name}() {\nreturn /** @type {typeof import("${importPath}")} */(${varShared("any")});\n}\n`,
+      );
     }
 
     for (const module of this.#modules.values()) {
@@ -881,20 +1040,42 @@ constructor(_) {}
       varLocal(`renderer_${this.#rendererId++}`));
   }
 
+  #tagImport(name: string, tag = this.#lookup.get(name)) {
+    if (!tag) return;
+    const imported = this.#lookup.importFor(this.#filename, name, "type");
+    // TypeScript ignores NODE_PATH. A translator may name a declaration
+    // by a package which only that translator can import. The compiler names
+    // what a linked package has by its path.
+    if (
+      this.#getTagFileImport &&
+      (!tag.packageName || imported?.startsWith("."))
+    ) {
+      const file = resolveTagFile(tag);
+      if (file) {
+        const resolved = this.#getTagFileImport(file);
+        if (resolved !== file)
+          return relativeImportPath(this.#filename, normalizePath(resolved));
+      }
+    }
+    return imported;
+  }
+
   #writeTag(tag: Node.Tag) {
     const tagName = tag.nameText;
-    const def = tagName ? this.#lookup.getTag(tagName) : undefined;
-    const importPath = resolveTagImport(this.#filename, def);
-    const isHTML = !importPath && def?.html;
+    const def = tagName ? this.#lookup.get(tagName) : undefined;
+    const importPath = def && this.#tagImport(tagName!, def);
+    const isHTML = !importPath && def && def.native;
+    const start = this.#extractor.length;
     const needsHoist = hasHoists(tag);
     const mutatedVars = tag.var && !isHTML && getMutatedVars(tag);
+    const body = this.#processBody(tag);
     let isTemplate = false;
     let renderVar: undefined | string;
     let templateVar: undefined | string;
 
     if (!def || importPath) {
       const isIdentifier = tagName && REG_TAG_NAME_IDENTIFIER.test(tagName);
-      const isMarkoFile = importPath?.endsWith(".marko");
+      const isMarkoFile = importPath && REG_TEMPLATE.test(importPath);
 
       if (isMarkoFile && !isIdentifier) {
         // A discovered template: read where the tag uses it, from its
@@ -905,23 +1086,36 @@ constructor(_) {}
         templateVar = this.#getModule(importPath!, tag);
         TEMPLATE_VAR.set(tag, templateVar);
         MODULE_TAG.add(tag);
-        if (
-          this.#interop &&
-          detectAPIFromFileName(resolveTagFile(def)!, this.#lookup)
-        ) {
-          TAGS_API_TAG.add(tag);
+        if (this.#interop && (tag.params || tag.body || tag.close)) {
+          const file = resolveTagFile(def!)!;
+          // A built-in tag may name its declaration by package specifier.
+          if (path.isAbsolute(file)) {
+            const lookup = this.#project.lookup(path.dirname(file));
+            if (lookup.forceAPI) TAGS_API_TAG.add(tag);
+          }
         }
       } else if (isIdentifier || isMarkoFile || !importPath) {
         templateVar = this.#getTemplateVar(tag, true);
-        this.#extractor.write(`const ${templateVar} = (\n`);
+        // Content with params is the tag's own: rendered alone, it has none.
+        const mayBeFallback = !tag.params && (body ? body.content : tag.close);
+        this.#extractor.write(
+          `const ${templateVar} = ${varShared(
+            !mayBeFallback
+              ? "given"
+              : isIdentifier
+                ? "namedOrContent"
+                : "givenOrContent",
+          )}(\n`,
+        );
 
         if (isIdentifier) {
           if (importPath) {
             // The name is a local variable if one is declared, and otherwise
             // (typed `any`, and ignored) the discovered tag.
-            this.#extractor.write(
-              `${varShared("fallbackTemplate")}(\n// @ts-ignore\n${tagName},\n`,
-            );
+            this.#extractor
+              .write(`${varShared("fallbackTemplate")}(\n`)
+              .ignore(tagName)
+              .write(",\n");
             if (isMarkoFile) {
               this.#writeTemplateExport(tag, this.#getModule(importPath, tag));
             } else {
@@ -932,10 +1126,12 @@ constructor(_) {}
             this.#extractor.copy(tag.name);
           }
         } else {
+          // Not an error for a tag that is not found: deliberately left to
+          // Marko's compiler, when the template is built and in the editor.
           this.#writeDynamicTagName(tag);
         }
 
-        this.#extractor.write("\n);\n");
+        this.#extractor.write(`\n)[${mayBeFallback && tag.args ? 1 : 0}];\n`);
       } else {
         templateVar = varShared("missingTag");
       }
@@ -951,7 +1147,6 @@ constructor(_) {}
     // only for a tag that has them (and no arguments, which take its input).
     // Never a native tag's: it supports no attribute tags, which the compiler
     // reports.
-    const body = this.#processBody(tag);
     const withRestAttrTags = !!(
       body &&
       !isHTML &&
@@ -986,6 +1181,8 @@ constructor(_) {}
             .copy(tag.var.value)
             .write(` = ${varShared("el")}(${JSON.stringify(def.name)});\n`);
         } else {
+          // Checked against its annotation, if any, which does not type the
+          // tag's value: `<let/x=1 as T>` or `<let<T>/x=1>` does.
           this.#copyWithMutationsReplaced(tag.var.value);
           this.#extractor.write(
             ` = ${varShared("returned")}(() => ${renderVar});\n`,
@@ -1032,10 +1229,12 @@ constructor(_) {}
       this.#extractor.write("(");
     } else if (templateVar) {
       // The renderer of what the tag names, chosen by its type (see
-      // `Marko._.DynamicTagRenderer`).
-      this.#extractor.write(
-        `${varShared(withRestAttrTags ? "renderDynamicTagWithRestAttrTags" : "renderDynamicTag")}(`,
-      );
+      // `Marko._.DynamicRenderer`).
+      this.#extractor
+        .anchor(tag.name)
+        .write(
+          `${varShared(withRestAttrTags ? "renderDynamicTagWithRestAttrTags" : "renderDynamicTag")}(`,
+        );
       if (tag.typeArgs) {
         this.#extractor
           .write(`${varShared("signature")}(${templateVar})`)
@@ -1068,6 +1267,7 @@ constructor(_) {}
       body,
       withRestAttrTags,
       this.#api === RuntimeAPI.class,
+      start,
     );
 
     this.#extractor.write(");\n");
@@ -1086,47 +1286,35 @@ constructor(_) {}
             (binding.sourceName && binding.sourceName !== binding.name
               ? `, ${JSON.stringify(binding.sourceName)}`
               : "")
-          }, ${renderVar}${binding.objectPath || ""});\n`,
+          }, `,
         );
+        this.#extractor.write(
+          binding.objectPath !== undefined
+            ? `${varShared("returned")}(() => ${renderVar})${binding.objectPath}`
+            : renderVar!,
+        );
+        this.#extractor.write(");\n");
+        // Each assignment names the variable here, for renames and references.
+        for (const mutation of this.#mutations || []) {
+          if (mutation.binding === binding) {
+            this.#extractor
+              .write(mutation.shorthand ? "void {" : "void ")
+              .copy([getMutatedRange(mutation)])
+              .write(mutation.shorthand ? "};\n" : ";\n");
+          }
+        }
       }
     }
   }
 
   /** Types a `<style/foo>` CSS module var as an object of its class/id names. */
   #writeStyleModuleVar(tag: Node.Tag) {
-    const selectors = this.#getStyleModuleSelectors(tag);
-    if (this.#scriptLang === ScriptLang.ts) {
-      this.#extractor.write(`${varShared("any")} as `);
-      writeStyleModuleType(this.#extractor, selectors);
-    } else {
-      this.#extractor.write("/** @type {");
-      writeStyleModuleType(this.#extractor, selectors);
-      this.#extractor.write(`} */(${varShared("any")})`);
-    }
-  }
-
-  #getStyleModuleSelectors(tag: Node.Tag) {
-    const result = new Map<string, Range[]>();
-    if (tag.body) {
-      for (const child of tag.body) {
-        if (child.type === NodeType.Text) {
-          const found = findStyleSelectors(
-            this.#code.slice(child.start, child.end),
-            child.start,
-          );
-          for (const [name, ranges] of found) {
-            const existing = result.get(name);
-            if (existing) {
-              existing.push(...ranges);
-            } else {
-              result.set(name, ranges);
-            }
-          }
-        }
-      }
-    }
-
-    return result;
+    writeStyleModule(
+      this.#extractor,
+      getStyleModuleSelectors(this.#code, tag),
+      varShared("any"),
+      this.#scriptLang,
+    );
   }
 
   #endChildren() {
@@ -1243,35 +1431,52 @@ constructor(_) {}
         hasAttrs = true;
         switch (attr.type) {
           case NodeType.AttrSpread:
-            this.#extractor.write(`...(\n`);
+            this.#extractor.anchor(attr.value).write(`...(\n`);
             this.#copyWithMutationsReplaced(attr.value);
             this.#extractor.write(`\n)`);
             break;
           case NodeType.AttrNamed: {
             const isDefault = isEmptyRange(attr.name);
             const value = attr.value;
+            // As the translators read it, the Tags API has a modifier only on a
+            // bound attribute (eg `value:parseInt:=n`, not `xml:space="…"`).
             const modifier =
-              !value || value.type === NodeType.AttrValue
+              value?.type !== NodeType.AttrMethod &&
+              (value?.bound || this.#api === RuntimeAPI.class)
                 ? this.#getNamedAttrModifier(attr)
                 : undefined;
             // This is printed before the object key so that we can use the
             // position of the default attribute even though there is no actual name in the source.
             const defaultMapPosition = isDefault ? attr.name : undefined;
             let name: string | Range = isDefault ? ATTR_UNNAMED : attr.name;
+            // After a colon is an attribute modifier, where TypeScript would
+            // offer every input property.
+            const nameFeatures =
+              !isDefault && this.#read(attr.name).includes(":")
+                ? scriptFeatures & ~SpanMapFeature.Completion
+                : undefined;
 
             if (modifier) {
               name = { start: attr.name.start, end: modifier.start - 1 };
             }
+
+            // Bare where it can be: TypeScript suggests a name for a misspelled
+            // one, and renames it, without the quotes only then.
+            const quote =
+              typeof name === "string" ||
+              REG_OBJECT_PROPERTY.test(this.#read(name))
+                ? ""
+                : '"';
 
             if (value) {
               switch (value.type) {
                 case NodeType.AttrMethod:
                   if (value.async) this.#extractor.write("async ");
                   this.#extractor
-                    .write('"')
+                    .write(quote)
                     .anchor(defaultMapPosition)
-                    .copy(name)
-                    .write('"')
+                    .copy(name, nameFeatures)
+                    .write(quote)
                     .copy(value.typeParams);
                   this.#copyWithMutationsReplaced(value.params);
                   this.#copyWithMutationsReplaced(value.body);
@@ -1279,10 +1484,10 @@ constructor(_) {}
                 case NodeType.AttrValue: {
                   const boundRange = value.bound && getBoundAttrRange(value);
                   this.#extractor
-                    .write('"')
+                    .write(quote)
                     .anchor(defaultMapPosition)
-                    .copy(name)
-                    .write('": ');
+                    .copy(name, nameFeatures)
+                    .write(`${quote}: `);
                   if (boundRange) {
                     this.#extractor.write("(\n");
                     if (!boundRange.member) {
@@ -1292,16 +1497,20 @@ constructor(_) {}
                         .copy(boundRange.value)
                         .write(" ")
                         .copy(boundRange.types)
-                        .write(`\n)${SEP_COMMA_NEW_LINE}"`)
+                        .write(`\n)${SEP_COMMA_NEW_LINE}${quote}`)
                         .anchor(defaultMapPosition)
-                        .copy(name)
-                        .write(
-                          `Change"(\n// @ts-ignore\n_${valueLiteral}\n) {\n${
-                            isMutatedVar(tag.parent, valueLiteral)
-                              ? varLocal(`change__${valueLiteral}.`)
-                              : ""
-                          }`,
-                        )
+                        .copy(name, changeHandlerNameFeatures)
+                        .write(`Change${quote}(\n`)
+                        .ignore(`_${valueLiteral}`)
+                        .write("\n) {\n");
+                      if (isMutatedVar(tag.parent, valueLiteral)) {
+                        // A problem with the assignment is reported from the
+                        // start of its target, which is the variable's.
+                        this.#extractor
+                          .anchor(boundRange.value)
+                          .write(varLocal(`change__${valueLiteral}.`));
+                      }
+                      this.#extractor
                         .copy(boundRange.value)
                         .write("= ")
                         .copy(modifier)
@@ -1320,17 +1529,19 @@ constructor(_) {}
                           end: boundRange.member.end + 1,
                         })
                         .copy(boundRange.types)
-                        .write(`\n)${SEP_COMMA_NEW_LINE}"`)
+                        .write(`\n)${SEP_COMMA_NEW_LINE}${quote}`)
                         .anchor(defaultMapPosition)
-                        .copy(name)
-                        .write('Change": (\n');
+                        .copy(name, changeHandlerNameFeatures)
+                        .write(`Change${quote}: (\n`);
 
                       if (modifier) {
                         this.#extractor
                           .copy(boundRange.value)
                           .write("[`${\n")
                           .copy(boundRange.member)
-                          .write("\n}Change`] && ((\n// @ts-ignore\n_\n)=>{\n")
+                          .write("\n}Change`] && ((\n")
+                          .ignore("_")
+                          .write("\n)=>{\n")
                           .copy(boundRange.value)
                           .write("[`${\n")
                           .copy(boundRange.member)
@@ -1355,15 +1566,17 @@ constructor(_) {}
                       this.#extractor
                         .copy(memberRange)
                         .copy(boundRange.types)
-                        .write(`\n)${SEP_COMMA_NEW_LINE}"`)
+                        .write(`\n)${SEP_COMMA_NEW_LINE}${quote}`)
                         .anchor(defaultMapPosition)
-                        .copy(name)
-                        .write('Change": (\n');
+                        .copy(name, changeHandlerNameFeatures)
+                        .write(`Change${quote}: (\n`);
 
                       if (modifier) {
                         this.#extractor
                           .copy(memberRange)
-                          .write("Change && ((\n// @ts-ignore\n_\n)=>{\n")
+                          .write("Change && ((\n")
+                          .ignore("_")
+                          .write("\n)=>{\n")
                           .copy(memberRange)
                           .write("Change(")
                           .copy(modifier)
@@ -1378,6 +1591,8 @@ constructor(_) {}
                     // Unwrapped, so that TypeScript recovers from a value that
                     // does not parse (eg `#2`) within the property. The line
                     // break ends a trailing line comment.
+                    // Signature help in a value without a call shows the generated
+                    // one: leaving it out here would lose it for the user's calls.
                     this.#copyWithMutationsReplaced(value.value);
                     this.#extractor.write("\n");
                   }
@@ -1386,7 +1601,10 @@ constructor(_) {}
                 }
               }
             } else if (attr.args) {
-              this.#extractor.write('"').copy(name).write('": ');
+              this.#extractor
+                .write(quote)
+                .copy(name, nameFeatures)
+                .write(`${quote}: `);
 
               if (
                 this.#api === RuntimeAPI.class &&
@@ -1444,10 +1662,10 @@ constructor(_) {}
               }
             } else {
               this.#extractor
-                .write('"')
+                .write(quote)
                 .anchor(defaultMapPosition)
-                .copy(name)
-                .write(`": ${modifier ? '""' : "true"}`);
+                .copy(name, nameFeatures)
+                .write(`${quote}: ${modifier ? '""' : "true"}`);
             }
             break;
           }
@@ -1458,7 +1676,39 @@ constructor(_) {}
     }
 
     if (directives === 1) this.#hasDirectives = hasDirectives;
+    if (!onlyDirectives) this.#writeAttrGaps(tag, hasAttrs);
     return hasAttrs;
+  }
+
+  /**
+   * The whitespace before each attribute and the open tag's end, where
+   * TypeScript completes another. After the attributes, between anchors, so
+   * that an error on the input as a whole is reported where it was without it.
+   */
+  #writeAttrGaps(tag: Node.ParentTag, hasAttrs: boolean) {
+    const openTagEnd = getOpenTagEnd(this.#code, tag);
+    let edge: Range | undefined;
+    for (const { start: end } of [
+      ...(tag.attrs || []),
+      { start: openTagEnd },
+    ]) {
+      const start = skipSpacesBack(this.#code, end);
+      // After a `=`, a value is missing.
+      if (start === end || this.#code.charAt(start - 1) === "=") continue;
+      if (!edge) {
+        if (hasAttrs) {
+          const end =
+            tag.attrs?.[tag.attrs.length - 1].end ??
+            skipSpacesBack(this.#code, openTagEnd);
+          edge = { start: end, end };
+        } else {
+          this.#extractor.anchor((edge = tag.name));
+        }
+      }
+      this.#extractor.space({ start, end }, SpanMapFeature.Completion);
+    }
+    // Apart from what follows, which starts with an anchor of its own.
+    if (edge) this.#extractor.anchor(edge).write(" ");
   }
 
   /**
@@ -1528,11 +1778,18 @@ constructor(_) {}
     for (const attrTag of attrTags) {
       // Quoted, not bare: the name is not copied, so its anchor has to fall
       // inside the key TypeScript reports a problem on.
+      const start = this.#extractor.length;
       this.#extractor
         .write(`"`)
         .anchor(attrTag.name)
         .write(`${this.#getAttrTagName(attrTag)}": `);
-      this.#writeTagInputObject(attrTag, this.#processBody(attrTag));
+      this.#writeTagInputObject(
+        attrTag,
+        this.#processBody(attrTag),
+        false,
+        false,
+        start,
+      );
       this.#extractor.write(SEP_COMMA_NEW_LINE);
     }
   }
@@ -1584,6 +1841,7 @@ constructor(_) {}
     sep = SEP_COMMA_NEW_LINE,
   ) {
     for (const tag of dynamicAttrTagParents) {
+      const start = this.#extractor.length;
       switch (tag.nameText) {
         case "if": {
           // @ts-expect-error we know we are in an If Tag
@@ -1600,12 +1858,14 @@ constructor(_) {}
           this.#extractor.write("\n");
           this.#writeCondition(tag, test);
           this.#extractor.write("\n) ? ");
+          this.#writeDirectives(tag, start);
 
           this.#writeDynamicAttrTagBody(tag, owner);
 
           let needsAlternate = true;
           if (alternates) {
             for (const { node, condition } of alternates) {
+              const alternateStart = this.#extractor.length;
               this.#writeComments(node);
               if (condition) {
                 this.#extractor.write(": (\n").copy(condition).write("\n) ? ");
@@ -1617,6 +1877,7 @@ constructor(_) {}
                 this.#writeCondition(node, undefined);
                 this.#extractor.write(" ? ");
               }
+              this.#writeDirectives(node, alternateStart);
 
               this.#writeDynamicAttrTagBody(node, owner);
             }
@@ -1630,14 +1891,13 @@ constructor(_) {}
           break;
         }
         case "for": {
-          // An error on its whole group (eg on a type parameter the tag
-          // infers otherwise) from its first attribute tag; one on its
-          // attributes from its name.
-          this.#extractor.write(
-            `${varShared(getForAttrTagRuntime(this.#parsed, tag))}(`,
-          );
+          // An error on the whole group maps from its first attribute tag,
+          // one on its attributes from its name: by the anchor at the start.
           this.#anchorAttrTag(tag);
-          this.#extractor.write("{\n").anchor(tag.name);
+          this.#extractor
+            .write(`${varShared(getForAttrTagRuntime(this.#parsed, tag))}(`)
+            .write("{\n")
+            .anchor(tag.name);
           this.#extractor.write(this.#writeAttrs(tag) ? "},\n" : "\n},\n");
           this.#writeComments(tag);
           this.#extractor
@@ -1645,6 +1905,7 @@ constructor(_) {}
             .write("(\n")
             .copy(tag.params?.value)
             .write("\n) => ");
+          this.#writeDirectives(tag, start);
           // Returned, which TypeScript does not check for unknown properties,
           // so always through `attrTags`.
           this.#writeDynamicAttrTagBody(tag, owner, true);
@@ -1661,6 +1922,7 @@ constructor(_) {}
             this.#getRangeWithoutTrailingComma(tag.args?.value),
           );
           this.#extractor.write("\n) ? ");
+          this.#writeDirectives(tag, start);
           this.#writeDynamicAttrTagBody(tag, owner);
           this.#extractor.write(` : ${varShared("never")})`);
           break;
@@ -1682,6 +1944,7 @@ constructor(_) {}
     body: ProcessedBody | undefined,
     withRestAttrTags?: boolean,
     apartDirectives?: boolean,
+    start = this.#extractor.length,
   ) {
     if (!tag.params) this.#writeComments(tag);
 
@@ -1694,19 +1957,23 @@ constructor(_) {}
       hasInput = true;
       this.#extractor.copy(args.value);
 
-      if (body || tag.attrs || tag.shorthandId || tag.shorthandClassNames) {
-        this.#extractor.write(",\n{\n");
+      if (
+        body ||
+        tag.params ||
+        tag.attrs ||
+        tag.shorthandId ||
+        tag.shorthandClassNames
+      ) {
+        this.#extractor.write(
+          this.#read(args.value).trim() ? ",\n{\n" : "\n{\n",
+        );
       } else {
         writeInputObj = false;
       }
     } else {
-      this.#extractor.write("{\n");
-
       if (restAttrTagsBody) {
-        // An anchor where the rest of the input starts (its first attribute,
-        // shorthand id or class, or arguments; else the tag's name), so that
-        // an error on the whole input (eg a missing attribute tag) is
-        // reported from there rather than from inside its body.
+        // Anchored at the object's start, so that an error on the whole input
+        // (eg a missing attribute tag) is reported there, not in a body.
         const inputStart = getInputStart(tag);
         this.#extractor.anchor(
           inputStart === undefined
@@ -1714,6 +1981,8 @@ constructor(_) {}
             : { start: inputStart, end: inputStart },
         );
       }
+
+      this.#extractor.write("{\n");
 
       if (tag.args) {
         hasInput = true;
@@ -1735,17 +2004,19 @@ constructor(_) {}
       }
     }
 
-    if (this.#writeAttrs(tag, apartDirectives ? 1 : 0)) {
+    if (writeInputObj && this.#writeAttrs(tag, apartDirectives ? 1 : 0)) {
       hasInput = true;
     }
 
     // Read before the tag's body, whose tags set their own.
-    const hasDirectives = apartDirectives && this.#hasDirectives;
+    const hasDirectives =
+      writeInputObj && apartDirectives && this.#hasDirectives;
 
     const isScript = isTextOnlyScript(tag);
     let hasBodyContent = false;
 
     if (isScript) {
+      this.#writeDirectives(tag, start);
       this.#extractor.write(
         `async ${this.#api === RuntimeAPI.tags ? "value" : `[${varShared("never")}]`}(){`,
       );
@@ -1756,6 +2027,11 @@ constructor(_) {}
       // On its own line: the script can end in a line comment.
       this.#extractor.write(`\n}${SEP_COMMA_NEW_LINE}`);
     } else if (body) {
+      // Up to its first attribute tag, or else its content.
+      if (body.staticAttrTags || body.dynamicAttrTagParents) {
+        this.#writeDirectives(tag, start);
+      }
+
       if (!restAttrTagsBody) {
         hasInput = true;
         if (tag.type === NodeType.AttrTag && hasRestAttrTags(body)) {
@@ -1763,7 +2039,7 @@ constructor(_) {}
           this.#writeGivenAttrTags(tag, undefined);
         }
         // A tag with arguments takes its attributes after them, which
-        // `attrTags` cannot type: its attribute tags are not checked.
+        // `attrTags` cannot type: only its call checks its attribute tags.
         this.#writeAttrTags(
           body,
           args ? varShared("any") : this.#getAttrTagsOwner(tag),
@@ -1775,7 +2051,7 @@ constructor(_) {}
       }
       hasBodyContent = body.content !== undefined;
     } else if (tag.close) {
-      hasBodyContent = true;
+      hasBodyContent = writeInputObj;
     }
 
     if (tag.params || hasBodyContent) {
@@ -1784,7 +2060,11 @@ constructor(_) {}
       if (this.#interop) {
         const owner = tag.type === NodeType.AttrTag ? tag.owner! : tag;
         const templateVar = this.#getTemplateVar(owner);
-        if (TAGS_API_TAG.has(owner)) {
+        if (
+          TAGS_API_TAG.has(owner) ||
+          // Its input is after its arguments, where `contentFor` does not read.
+          (this.#api === RuntimeAPI.tags && this.#getTagArgs(owner))
+        ) {
           this.#extractor.write('"content"');
         } else if (templateVar) {
           this.#extractor.write(
@@ -1822,6 +2102,7 @@ constructor(_) {}
 
       if (tag.params || body?.hasCode) {
         let didReturn = false;
+        this.#writeDirectives(tag, start);
 
         if (body?.content) {
           didReturn = this.#writeChildren(body.content);
@@ -1884,18 +2165,17 @@ constructor(_) {}
       this.#extractor.write("}");
     }
 
+    this.#writeDirectives(tag, start);
     return hasDirectives;
   }
 
   /**
-   * A tag's template: the default export of its file's module (its types,
-   * as for a core tag, or its template), with the tag's name mapped onto
-   * `default`: TypeScript's hover there shows the template's docs (the
-   * comment above its `Input`).
+   * A tag's template: its module's `default`, read by the tag's name (an
+   * alias, for hovers only) so that TypeScript shows the template's docs.
    */
   #writeTemplateExport(tag: Node.Tag, module: string) {
     this.#extractor.write(`${module}().`);
-    this.#extractor.anchor(tag.name, true).write("default");
+    this.#extractor.alias(tag.name, "default");
   }
 
   /** A tag's arguments, when they are passed before its input object. */
@@ -1947,10 +2227,16 @@ constructor(_) {}
 
       // Copy the content before the mutation.
       this.#extractor.copy({ start: curOffset, end: mutation.start });
-      // splice in mutation prefix.
-      this.#extractor.write(`${varLocal(`change__${mutation.binding.name}`)}.`);
+      // After a space: TypeScript also maps the variable's first character to
+      // the end of the copy before, where it would hover the change object.
+      this.#extractor.write(
+        `${mutation.shorthand ? ` ${mutation.binding.name}:` : ""} ${varLocal(`change__${mutation.binding.name}`)}.`,
+      );
 
-      curOffset = mutation.start;
+      const mutated = getMutatedRange(mutation);
+      this.#extractor.copy(mutated, scriptFeatures & ~aliasFeatures);
+
+      curOffset = mutated.end;
       minIndex = maxIndex + 1;
       // eslint-disable-next-line no-constant-condition
     } while (true);
@@ -2340,9 +2626,11 @@ constructor(_) {}
 
     this.#extractor.write(`{ ${hoists ? `...${hoists}, ` : ""}`);
 
+    // Not mapped, or as `{ x }`: TypeScript renames either one in its own way,
+    // and renames nothing where two copies of a name would become two texts.
     let sep = SEP_EMPTY;
-    for (const binding of sources) {
-      this.#extractor.write(sep).copy(binding.range);
+    for (const { name } of sources) {
+      this.#extractor.write(`${sep}${name}: ${name}`);
       sep = SEP_COMMA_SPACE;
     }
 
@@ -2404,7 +2692,7 @@ constructor(_) {}
   #getAttrTagName(tag: Node.AttrTag) {
     const { nameText } = tag;
     return (
-      this.#lookup.getTag(nameText)?.targetProperty ||
+      this.#lookup.get(nameText)?.targetProperty ||
       nameText.slice(nameText.lastIndexOf(":") + 1)
     );
   }
@@ -2563,7 +2851,63 @@ function getForAttrTagRuntime(parsed: Parsed, tag: Node.Tag) {
   }
 }
 
-/** Where the attributes (or class API arguments) of a tag's input start. */
+/**
+ * Where a new import goes in a template without one: before its first
+ * export, else after the comments leading its first node.
+ */
+function getImportInsertOffset({ program, code }: Parsed) {
+  let offset: number | undefined;
+  for (const node of program.static) {
+    if (node.type === NodeType.Import) return;
+    if (node.type === NodeType.Export) offset ??= node.start;
+  }
+
+  if (offset === undefined) {
+    let firstNode: Node.AnyNode | undefined = program.static[0];
+    const [firstBodyNode] = program.body;
+    if (
+      firstBodyNode &&
+      (!firstNode || firstNode.start > firstBodyNode.start)
+    ) {
+      firstNode = firstBodyNode;
+    }
+
+    const comments = (firstNode as Node.Commentable | undefined)?.comments;
+    offset = comments
+      ? comments[comments.length - 1].end
+      : firstNode
+        ? firstNode.start
+        : 0;
+  }
+
+  let lineStart = offset;
+  while (isIndent(code[lineStart - 1])) lineStart--;
+  if (lineStart === 0) return 0;
+  if (code[lineStart - 1] === "\n") {
+    return lineStart - (code[lineStart - 2] === "\r" ? 2 : 1);
+  }
+
+  let lineEnd = offset;
+  while (isIndent(code[lineEnd])) lineEnd++;
+  return isLineBreakAt(code, lineEnd) ? lineEnd : offset;
+}
+
+function isIndent(char: string | undefined) {
+  return char === " " || char === "\t";
+}
+
+/** Whether the line ends at `offset`, by a line break or the end of the code. */
+function isLineBreakAt(code: string, offset: number) {
+  return (
+    offset >= code.length || code[offset] === "\n" || code[offset] === "\r"
+  );
+}
+
+/** The length of the line break at `offset`, if there is one. */
+function lineBreakLength(code: string, offset: number) {
+  return code.startsWith("\r\n", offset) ? 2 : code[offset] === "\n" ? 1 : 0;
+}
+
 /**
  * The first attribute tag in a control flow tag's body or in the control flow
  * nested in it.
@@ -2584,11 +2928,27 @@ function getFirstAttrTag(tag: Node.ParentTag): Node.AttrTag | undefined {
   }
 }
 
+/** Where the attributes (or class API arguments) of a tag's input start. */
 function getInputStart(tag: Node.ParentTag) {
   return minStart(
     minStart(minStart(tag.attrs?.[0]?.start, tag.args), tag.shorthandId),
     tag.shorthandClassNames?.[0],
   );
+}
+
+function skipSpacesBack(code: string, end: number) {
+  while (isSpace(code.charAt(end - 1))) end--;
+  return end;
+}
+
+/** Where what a tag's open tag has ends: before its `>` or `/>`, if any. */
+function getOpenTagEnd(code: string, { open }: Node.ParentTag) {
+  let end = Math.min(open.end, code.length);
+  if (code.charAt(end - 1) === ">") {
+    end--;
+    if (code.charAt(end - 1) === "/") end--;
+  }
+  return end;
 }
 
 function minStart(start: number | undefined, range: Range | undefined) {
@@ -2638,48 +2998,8 @@ function isValueAttribute(
   );
 }
 
-function resolveTagImport(from: string, def: TagDefinition | undefined) {
-  const filename = resolveTagFile(def);
-  if (!def || !filename) return;
-  if (!from) return filename;
-
-  // `from` is parsed.filename which is already normalized, but the taglib
-  // provided path must use native separators too or relativeImportPath
-  // falls back to returning the absolute path.
-  const to = normalizePath(filename);
-  return packageImportPath(from, def, to) || relativeImportPath(from, to);
-}
-
-/**
- * A tag installed into `node_modules` is imported through the name its package was
- * resolved by, since its path is a realpath which may not be importable at all.
- */
-function packageImportPath(from: string, def: TagDefinition, filename: string) {
-  const { packageName, packageRoot } = def;
-  if (!packageName || !packageRoot || !REG_NODE_MODULES.test(filename)) return;
-
-  // Within the package we stay relative, both because it always resolves and
-  // because a self reference would only work if the package exports the tag.
-  if (!isWithin(packageRoot, filename) || isWithin(packageRoot, from)) return;
-
-  const subPath = path.relative(packageRoot, filename);
-  return `${packageName}/${subPath.split(path.sep).join("/")}`;
-}
-
-function isWithin(dir: string, filename: string) {
-  const rel = path.relative(dir, filename);
-  // `path.relative` walks out of the dir with `..`, or returns an absolute path
-  // when it cannot relate the two at all, eg across windows drives.
-  return (
-    !!rel &&
-    rel !== ".." &&
-    !rel.startsWith(`..${path.sep}`) &&
-    !path.isAbsolute(rel)
-  );
-}
-
-function resolveTagFile(def: TagDefinition | undefined): string | undefined {
-  return def && (def.types || def.template || def.renderer);
+function resolveTagFile(tag: Tag) {
+  return tag.types || tag.template || tag.renderer;
 }
 
 function isWhitespaceCode(code: number) {
@@ -2689,8 +3009,14 @@ function isWhitespaceCode(code: number) {
   return code <= 32;
 }
 
-function stripExt(filename: string) {
-  return filename.replace(REG_EXT, "");
+/** Whether TypeScript has to read a file's JavaScript for its types. */
+function isUntyped(file: string) {
+  return (
+    /js$/.test(file) &&
+    !fs.existsSync(
+      file.replace(REG_EXT, (ext) => `.d${ext.replace("js", "ts")}`),
+    )
+  );
 }
 
 function removeNewLines(str: string) {

@@ -11,7 +11,7 @@ const Input = Marko._.templateOf(<T,>(input: Input<T>) => {
       of: input.option,
     },
     (option) => {
-      const __marko_internal_tag_1 = option.content;
+      const __marko_internal_tag_1 = Marko._.given(option.content)[0];
       Marko._.renderDynamicTag(__marko_internal_tag_1)(option.value);
       return Marko._.voidReturn;
     },

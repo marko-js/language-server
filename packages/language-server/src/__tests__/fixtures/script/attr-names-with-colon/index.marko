@@ -1,0 +1,11 @@
+// In the Tags API only a bound attribute has a modifier (`value:parse:=x`):
+// any other colon is part of the attribute's name.
+<let/count=1>
+static function parse(value: string) {
+  return parseInt(value, 10);
+}
+
+<box foo:bar="a"/>
+<box foo:bar=1/>
+<box foo:bar="a" foo:baz="b"/>
+<input value:parse:=count/>
