@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["loose/**/*"],
+  "compilerOptions": {
+    "outDir": "dist",
+    "strict": false
+  }
+}
