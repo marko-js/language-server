@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": ["src/**/*", "root-only/**/*"],
+  "references": [{ "path": "./tsconfig.app.json" }]
+}

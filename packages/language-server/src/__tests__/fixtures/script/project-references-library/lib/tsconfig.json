@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.json",
+  "include": ["src/**/*"],
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "dist",
+    // Only the library's own options resolve this.
+    "paths": { "#types": ["./src/types.ts"] }
+  }
+}
