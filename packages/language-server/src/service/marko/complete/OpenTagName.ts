@@ -15,7 +15,7 @@ export function OpenTagName({
 
   if (isAttrTag) {
     const ownerTagDef =
-      tag.owner && tag.owner.nameText && lookup.getTag(tag.owner.nameText);
+      tag.owner && tag.owner.nameText && lookup.get(tag.owner.nameText);
 
     if (ownerTagDef) {
       const { nestedTags } = ownerTagDef;
@@ -36,7 +36,7 @@ export function OpenTagName({
     const skipStatements = !(
       tag.concise && tag.parent.type === NodeType.Program
     );
-    for (const tag of lookup.getTagsSorted()) {
+    for (const tag of lookup.tags) {
       if (!(
         tag.name === "*" ||
         tag.isNestedTag ||

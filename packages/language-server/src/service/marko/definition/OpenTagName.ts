@@ -1,4 +1,4 @@
-import type { TagDefinition } from "@marko/compiler/babel-utils";
+import type { Tag } from "@marko/compiler/project";
 import {
   getLines,
   getLocation,
@@ -18,16 +18,16 @@ export function OpenTagName({
   file: { parsed, lookup },
 }: DefinitionMeta<Node.OpenTagName>): DefinitionResult {
   const tag = node.parent;
-  let tagDef: TagDefinition | null | undefined;
+  let tagDef: Tag | undefined;
   let range = START_LOCATION;
 
   if (tag.type === NodeType.AttrTag) {
     tagDef =
       tag.owner && tag.owner.nameText
-        ? lookup.getTag(tag.owner.nameText)
+        ? lookup.get(tag.owner.nameText)
         : undefined;
   } else {
-    tagDef = tag.nameText ? lookup.getTag(tag.nameText) : undefined;
+    tagDef = tag.nameText ? lookup.get(tag.nameText) : undefined;
   }
 
   if (!tagDef) {

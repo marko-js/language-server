@@ -7,8 +7,7 @@
      |                ^ (method) Marko.Template<Input, void>.render(input: Marko.TemplateInput<Input>, streamOrCallback?: {
     write: (chunk: string) => void;
     end: (chunk?: string) => void;
-} | ((err: Error | null, result: Marko.RenderResult<Marko.Component>) => void) | undefined): Marko.Out<Marko.Component>
----
+} | ((err: Error | null, result: Marko.RenderResult<Marko.Component>) => void)): Marko.Out<Marko.Component>
 Asynchronously render the template, to a stream or (with a callback) in buffered mode.
    9 |   //           ^?
   10 |   ClassCounter.renderSync;
@@ -21,7 +20,6 @@ Asynchronously render the template, to a stream or (with a callback) in buffered
    9 |   //           ^?
 > 10 |   ClassCounter.renderSync;
      |                ^ (method) Marko.Template<Input, void>.renderSync(input: Marko.TemplateInput<Input>): Marko.RenderResult<Marko.Component>
----
 Synchronously render the template.
   11 |   //           ^?
   12 |   ClassCounter.renderToString;
@@ -34,7 +32,6 @@ Synchronously render the template.
   11 |   //           ^?
 > 12 |   ClassCounter.renderToString;
      |                ^ (method) Marko.Template<Input, void>.renderToString(input: Marko.TemplateInput<Input>): string
----
 Synchronously render a template to a string.
   13 |   //           ^?
   14 |   ClassCounter.stream;
@@ -47,7 +44,6 @@ Synchronously render a template to a string.
   13 |   //           ^?
 > 14 |   ClassCounter.stream;
      |                ^ (method) Marko.Template<Input, void>.stream(input: Marko.TemplateInput<Input>): ReadableStream<string> & NodeJS.ReadableStream
----
 Render a template and return a stream.Readable in nodejs or a ReadableStream in a web worker environment.
   15 |   //           ^?
   16 |   ClassCounter.mount;
@@ -60,7 +56,6 @@ Render a template and return a stream.Readable in nodejs or a ReadableStream in 
   15 |   //           ^?
 > 16 |   ClassCounter.mount;
      |                ^ (method) Marko.Template<Input, void>.mount(input: Marko.TemplateInput<Input>, reference: Node, position?: "afterbegin" | "afterend" | "beforebegin" | "beforeend"): Marko.MountedTemplate<Marko.TemplateInput<Input>, void>
----
 Render and attach the template to a DOM node.
   17 |   //           ^?
   18 |   ClassCounter.createOut;
@@ -73,7 +68,6 @@ Render and attach the template to a DOM node.
   17 |   //           ^?
 > 18 |   ClassCounter.createOut;
      |                ^ (method) Marko.Template<Input, void>.createOut(): Marko.Out
----
 Creates a Marko compatible output stream.
   19 |   //           ^?
   20 |   const component = ClassCounter.renderSync({ start: 1 }).getComponent();
@@ -97,7 +91,6 @@ Creates a Marko compatible output stream.
   21 |   //    ^?
 > 22 |   TagsCounter.renderSync;
      |               ^ (method) Marko.Template<Input, { value: number; }>.renderSync(input: Marko.TemplateInput<Input>): Marko.RenderResult<Marko.Component>
----
 Synchronously render the template.
   23 |   //          ^?
   24 |   TagsCounter.mount;
@@ -112,7 +105,6 @@ Synchronously render the template.
      |               ^ (method) Marko.Template<Input, { value: number; }>.mount(input: Marko.TemplateInput<Input>, reference: Node, position?: "afterbegin" | "afterend" | "beforebegin" | "beforeend"): Marko.MountedTemplate<Marko.TemplateInput<Input>, {
     value: number;
 }>
----
 Render and attach the template to a DOM node.
   25 |   //          ^?
   26 |   ClassGeneric.render;
@@ -127,8 +119,7 @@ Render and attach the template to a DOM node.
      |                ^ (method) Marko.Template<Input<unknown>, void>.render(input: Marko.TemplateInput<Input<unknown>>, streamOrCallback?: {
     write: (chunk: string) => void;
     end: (chunk?: string) => void;
-} | ((err: Error | null, result: Marko.RenderResult<Marko.Component>) => void) | undefined): Marko.Out<Marko.Component>
----
+} | ((err: Error | null, result: Marko.RenderResult<Marko.Component>) => void)): Marko.Out<Marko.Component>
 Asynchronously render the template, to a stream or (with a callback) in buffered mode.
   27 |   //           ^?
   28 |   ClassGeneric.renderSync;
@@ -141,7 +132,6 @@ Asynchronously render the template, to a stream or (with a callback) in buffered
   27 |   //           ^?
 > 28 |   ClassGeneric.renderSync;
      |                ^ (method) Marko.Template<Input<unknown>, void>.renderSync(input: Marko.TemplateInput<Input<unknown>>): Marko.RenderResult<Marko.Component>
----
 Synchronously render the template.
   29 |   //           ^?
   30 |   ClassGeneric.createOut;
@@ -154,7 +144,6 @@ Synchronously render the template.
   29 |   //           ^?
 > 30 |   ClassGeneric.createOut;
      |                ^ (method) Marko.Template<Input<unknown>, void>.createOut(): Marko.Out
----
 Creates a Marko compatible output stream.
   31 |   //           ^?
   32 |   TagsGeneric.mount;
@@ -169,7 +158,6 @@ Creates a Marko compatible output stream.
      |               ^ (method) Marko.Template<Input<unknown>, { value: unknown; }>.mount(input: Marko.TemplateInput<Input<unknown>>, reference: Node, position?: "afterbegin" | "afterend" | "beforebegin" | "beforeend"): Marko.MountedTemplate<Marko.TemplateInput<Input<unknown>>, {
     value: unknown;
 }>
----
 Render and attach the template to a DOM node.
   33 |   //          ^?
   34 |   JsCounter.renderSync;
@@ -182,7 +170,6 @@ Render and attach the template to a DOM node.
   33 |   //          ^?
 > 34 |   JsCounter.renderSync;
      |             ^ (method) Marko.Template<Input, void>.renderSync(input: Marko.TemplateInput<Input>): Marko.RenderResult<Marko.Component>
----
 Synchronously render the template.
   35 |   //        ^?
   36 |   ClassCounter.renderToString({ start: "bad" });

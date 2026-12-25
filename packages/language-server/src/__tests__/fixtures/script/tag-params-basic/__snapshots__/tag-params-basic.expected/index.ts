@@ -29,7 +29,7 @@ export default Marko._.template((input: Input) => {
             },
           );
         return new (class MarkoReturn<Return = void> {
-          readonly [Marko._.scope] = { hoistedFromTestTag };
+          readonly [Marko._.scope] = { hoistedFromTestTag: hoistedFromTestTag };
           declare return: Return;
           constructor(_?: Return) {}
         })();

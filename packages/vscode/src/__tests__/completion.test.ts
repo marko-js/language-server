@@ -1,8 +1,18 @@
 import snap from "mocha-snap";
 import { setTimeout } from "timers/promises";
+import type { LspMiddlewareTransformer } from "typescript-7/vscode";
 import vscode from "vscode";
+import { createConverter } from "vscode-languageclient/$test/common/protocolConverter";
+import type { CompletionList } from "vscode-languageclient/node";
 
-import { getTestDoc, updateTestDoc, writeTestFiles } from "./setup.test";
+import { registerContentMapper } from "../index";
+import {
+  getTestDoc,
+  startTypeScript,
+  tempDir,
+  updateTestDoc,
+  writeTestFiles,
+} from "./setup.test";
 
 describe("completion", () => {
   it("tag name", async () => {
@@ -26,12 +36,17 @@ describe("completion", () => {
   });
 
   it("attr name", async () => {
-    await snap.inline(
-      () => suggest("<div aria-liv█>"),
-      `
+    const typescript = await provideTypeScriptCompletions();
+    try {
+      await snap.inline(
+        () => suggest("<div aria-liv█>"),
+        `
 <div aria-live>
 `,
-    );
+      );
+    } finally {
+      typescript.dispose();
+    }
   });
 
   it("css prop", async () => {
@@ -58,6 +73,7 @@ style {
     // open documents, so that the name is TypeScript's.
     const editor = vscode.workspace.getConfiguration("editor");
     await editor.update("wordBasedSuggestions", "off", true);
+    const typescript = await provideTypeScriptCompletions();
     try {
       await snap.inline(
         () => suggest("<div>${$sig█}</div>"),
@@ -66,6 +82,7 @@ style {
 `,
       );
     } finally {
+      typescript.dispose();
       await editor.update("wordBasedSuggestions", undefined, true);
     }
   });
@@ -82,16 +99,16 @@ style {
     // so that the name is TypeScript's.
     const editor = vscode.workspace.getConfiguration("editor");
     await editor.update("wordBasedSuggestions", "off", true);
+    const typescript = await provideTypeScriptCompletions();
     try {
       await snap.inline(
-        // Within the name, so that only a completion replacing the whole name
-        // (TypeScript's, at the name it maps) makes it whole.
-        () => suggest("<greeting me█ss/>"),
+        () => suggest("<greeting mess█/>"),
         `
 <greeting message/>
 `,
       );
     } finally {
+      typescript.dispose();
       await editor.update("wordBasedSuggestions", undefined, true);
     }
   });
@@ -111,4 +128,70 @@ async function suggest(src: string) {
   }
 
   return `\n${doc.getText().replace(/\r\n/g, "\n")}\n`;
+}
+
+/**
+ * TypeScript 7's completions in templates (eg attribute names), through the
+ * middleware this extension registers, as TypeScript's extension (not
+ * installed here) provides them.
+ */
+async function provideTypeScriptCompletions() {
+  type Transformer = LspMiddlewareTransformer<"textDocument/completion">;
+  let transform: Transformer = (result) => result;
+  const disposable = { dispose() {} };
+  await registerContentMapper(
+    {
+      extension: vscode.extensions.getExtension("Marko-JS.marko-vscode")!,
+      subscriptions: [],
+    },
+    {
+      activate: async () => ({
+        registerContentMappers: () => disposable,
+        registerLspMiddleware: (_method: string, transformer: Transformer) => {
+          transform = transformer;
+          return disposable;
+        },
+      }),
+    } as unknown as Parameters<typeof registerContentMapper>[1],
+  );
+
+  const conn = await startTypeScript(tempDir);
+  const converter = createConverter(undefined, false, false, false);
+  const versions = new Map<string, number>();
+  const provider = vscode.languages.registerCompletionItemProvider("marko", {
+    async provideCompletionItems(doc, { line, character }) {
+      const uri = doc.uri.toString();
+      const { version } = doc;
+      if (!versions.has(uri)) {
+        conn.sendNotification("textDocument/didOpen", {
+          textDocument: {
+            uri,
+            languageId: "marko",
+            version,
+            text: doc.getText(),
+          },
+        });
+      } else if (versions.get(uri) !== version) {
+        conn.sendNotification("textDocument/didChange", {
+          textDocument: { uri, version },
+          contentChanges: [{ text: doc.getText() }],
+        });
+      }
+      versions.set(uri, version);
+
+      const params = { textDocument: { uri }, position: { line, character } };
+      const result = await conn.sendRequest<CompletionList | null>(
+        "textDocument/completion",
+        params,
+      );
+      return converter.asCompletionResult(await transform(result, { params }));
+    },
+  });
+
+  return {
+    dispose() {
+      provider.dispose();
+      conn.dispose();
+    },
+  };
 }

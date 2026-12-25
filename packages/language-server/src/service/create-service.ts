@@ -22,10 +22,8 @@ import type { Plugin } from "./types";
 const REG_MARKDOWN_CHARS = /[\\`*_{}[\]<>()#+.!|-]/g;
 
 /**
- * Build the facade over a set of embedded plugins (eg css, typescript and our
- * own). The Node entry passes all four plugins; the browser entry omits the
- * jsdom-backed HTML plugin. Keeping the merge logic here (instead of in the
- * Node `index.ts`) lets both environments share a single implementation.
+ * Build the facade over a set of embedded plugins (eg css, html and our
+ * own), which the Node and browser entries share.
  */
 export function createService(plugins: Partial<Plugin>[]): Plugin {
   const service: Plugin = {
@@ -318,7 +316,8 @@ export function createService(plugins: Partial<Plugin>[]): Plugin {
     },
     async doValidate(doc) {
       const results = await Promise.allSettled(
-        plugins.map((plugin) => plugin.doValidate?.(doc)),
+        // Asynchronously, so one that throws as it is called settles like the rest.
+        plugins.map(async (plugin) => plugin.doValidate?.(doc)),
       );
 
       let diagnostics: Diagnostic[] | undefined;
@@ -414,5 +413,5 @@ function markupContentToMarkdown(content: MarkupContent): string {
 }
 
 function escapeMarkdown(str: string) {
-  return str.replace(REG_MARKDOWN_CHARS, "$1");
+  return str.replace(REG_MARKDOWN_CHARS, "\\$&");
 }

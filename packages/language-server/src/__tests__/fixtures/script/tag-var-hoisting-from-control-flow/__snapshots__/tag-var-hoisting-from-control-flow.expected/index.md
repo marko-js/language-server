@@ -25,7 +25,7 @@
    6 |   <for|baz| of=b>
    7 |     <const/c=() => a.filter((e) => e.length)/>
 >  8 |     ${baz}
-     |       ^ (parameter) baz: "slice" | "dice"
+     |       ^ (parameter) baz: "dice" | "slice"
    9 | //    ^?
   10 |   </for>
   11 | </if>

@@ -1,1 +1,2 @@
-export default {} as unknown as { "button": string; };
+const styles = ((styles: { button: string; }) => (styles))({} as any);
+export default styles;

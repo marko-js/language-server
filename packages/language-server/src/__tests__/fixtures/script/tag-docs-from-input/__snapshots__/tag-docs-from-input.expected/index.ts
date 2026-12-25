@@ -30,7 +30,6 @@ export default Marko._.template((input: Input) => {
     {},
   );
   const __marko_internal_tag_1 = Marko._.fallbackTemplate(
-    // @ts-ignore
     ShinyButton,
     __marko_internal_module_6().default,
   );

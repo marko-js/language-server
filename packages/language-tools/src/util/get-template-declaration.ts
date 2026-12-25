@@ -1,5 +1,3 @@
-import type ts from "typescript/lib/tsserverlibrary";
-
 const templateReg = /(?<!\.d)\.marko$/;
 
 /**
@@ -8,7 +6,7 @@ const templateReg = /(?<!\.d)\.marko$/;
  */
 export function getTemplateDeclaration(
   fileName: string,
-  host: Pick<ts.ModuleResolutionHost, "fileExists">,
+  host: { fileExists(fileName: string): boolean },
   isOwn: (fileName: string) => boolean,
 ) {
   if (!templateReg.test(fileName)) return;

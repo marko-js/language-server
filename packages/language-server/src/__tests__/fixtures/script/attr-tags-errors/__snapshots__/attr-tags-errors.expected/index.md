@@ -27,7 +27,7 @@
   4 |
   5 | // In the attributes and an attribute tag
 > 6 | <menu size="huge">
-    |       ^^^^ Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+    |       ^^^^ Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   7 |   <@item size="small"/>
   8 |   <@item bogus=1/>
   9 | </menu>
@@ -38,7 +38,7 @@
    6 | <menu size="huge">
    7 |   <@item size="small"/>
 >  8 |   <@item bogus=1/>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
    9 | </menu>
   10 |
   11 | // In two attribute tags
@@ -49,7 +49,7 @@
   11 | // In two attribute tags
   12 | <menu>
 > 13 |   <@item|{ foo }| size="huge">${foo}</@item>
-     |                   ^^^^ Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+     |                   ^^^^ Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   14 |   <@item bogus=1/>
   15 | </menu>
   16 |
@@ -60,7 +60,7 @@
   12 | <menu>
   13 |   <@item|{ foo }| size="huge">${foo}</@item>
 > 14 |   <@item bogus=1/>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
   15 | </menu>
   16 |
   17 | // In an attribute tag and one in an <if>
@@ -71,7 +71,7 @@
   17 | // In an attribute tag and one in an <if>
   18 | <menu>
 > 19 |   <@item bogus=1/>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
   20 |   <if=flag>
   21 |     <@item size="tiny"/>
   22 |   </if>
@@ -84,10 +84,10 @@
 > 21 |     <@item size="tiny"/>
      |      ^^^^^ Type '{ item: { size: "tiny"; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
   Types of property 'item' are incompatible.
-    Type '{ size: "tiny"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
-      Type '{ size: "tiny"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
+    Type '{ size: "tiny"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+      Type '{ size: "tiny"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
         Types of property 'size' are incompatible.
-          Type '"tiny"' is not assignable to type '"small" | "large" | undefined'.
+          Type '"tiny"' is not assignable to type '"large" | "small" | undefined'.
   22 |   </if>
   23 | </menu>
   24 |
@@ -98,7 +98,7 @@
   25 | // In an attribute tag with params, beside an <if>
   26 | <menu>
 > 27 |   <@item|{ foo }| bogus=1>${foo}</@item>
-     |                   ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
   28 | //                          ^?
   29 |   <if=flag>
   30 |     <@item|{ foo }| size="large">${foo}</@item>
@@ -142,7 +142,7 @@
   49 | <gtable rows=users>
   50 |   <for|c| of=cols>
 > 51 |     <@column title=c bogus=1/>
-     |                      ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type '{ title: string; width?: number | undefined; content?: Body<any, void> | undefined; [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<...> | undefined; }, any, any>; }'.
+     |                      ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type '{ [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<[unknown], void> | undefined; }, any, any>; title: string; width?: number | undefined; content?: Body<...> | undefined; }'.
   52 |   </for>
   53 | </gtable>
   54 |
@@ -186,7 +186,7 @@
   63 | <gtable rows=users>
   64 |   <for|c| of=cols>
 > 65 |     <@column width=1/>
-     |      ^^^^^^^ Property 'title' is missing in type '{ width: number; [Symbol.iterator]: any; }' but required in type '{ title: string; width?: number | undefined; content?: Body<any, void> | undefined; [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<...> | undefined; }, any, any>; }'.
+     |      ^^^^^^^ Property 'title' is missing in type '{ width: number; [Symbol.iterator]: any; }' but required in type '{ [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<[unknown], void> | undefined; }, any, any>; title: string; width?: number | undefined; content?: Body<...> | undefined; }'.
   66 |   </for>
   67 | </gtable>
   68 |
@@ -197,7 +197,7 @@
   70 | <gtable rows=users>
   71 |   <for|c| of=cols>
 > 72 |     <@colum title=c/>
-     |      ^^^^^^ Object literal may only specify known properties, and '"colum"' does not exist in type 'Partial<{ rows: unknown[]; caption?: string | undefined; column?: { title: string; width?: number | undefined; content?: Body<any, void> | undefined; [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<...> | undefined; }, any, any>; } | undefined; }>'.
+     |      ^^^^^^ Object literal may only specify known properties, and '"colum"' does not exist in type 'Partial<{ rows: unknown[]; caption?: string | undefined; column?: { [Symbol.iterator]: () => Iterator<{ title: string; width?: number | undefined; content?: Body<[unknown], void> | undefined; }, any, any>; title: string; width?: number | undefined; content?: Body<...> | undefined; } | undefined; }>'.
   73 |   </for>
   74 | </gtable>
   75 |
@@ -235,9 +235,7 @@
   89 | <plain>
   90 |   <if=flag>
 > 91 |     <@footer label="a"/>
-     |      ^^^^^^^ Type '{ footer: { label: string; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'footer' are incompatible.
-    Object literal may only specify known properties, and '[Symbol.iterator]' does not exist in type '{ label?: string | undefined; }'.
+     |      ^^^^^^^ Object literal may only specify known properties, and '[Symbol.iterator]' does not exist in type '{ label?: string | undefined; }'.
   92 |   </if>
   93 | </plain>
   94 |
@@ -261,10 +259,10 @@
 > 108 |     <@item size="huge"/>
       |      ^^^^^ Type '{ item: { size: "huge"; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
   Types of property 'item' are incompatible.
-    Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
-      Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
+    Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+      Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
         Types of property 'size' are incompatible.
-          Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+          Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   109 |   </else>
   110 | </menu>
   111 |
@@ -277,10 +275,10 @@
 > 116 |     <@item size="huge"/>
       |      ^^^^^ Type '{ item: { size: "huge"; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
   Types of property 'item' are incompatible.
-    Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
-      Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "small" | "large" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
+    Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type 'AttrTag<{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }>'.
+      Type '{ size: "huge"; [Symbol.iterator]: any; }' is not assignable to type '{ size?: "large" | "small" | undefined; content?: Body<[{ foo: string; }], void> | undefined; }'.
         Types of property 'size' are incompatible.
-          Type '"huge"' is not assignable to type '"small" | "large" | undefined'.
+          Type '"huge"' is not assignable to type '"large" | "small" | undefined'.
   117 |   </while>
   118 | </menu>
   119 |

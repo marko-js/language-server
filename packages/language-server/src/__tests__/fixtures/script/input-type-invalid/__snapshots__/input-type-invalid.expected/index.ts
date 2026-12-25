@@ -1,4 +1,4 @@
-export interface Input {
+  export interface Input {
   %: string;
 }
 export type Component = Marko.Component<Input>;

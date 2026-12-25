@@ -169,7 +169,9 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { discoveredHoisted };
+                readonly [Marko._.scope] = {
+                  discoveredHoisted: discoveredHoisted,
+                };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
@@ -193,7 +195,7 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { importedHoisted };
+                readonly [Marko._.scope] = { importedHoisted: importedHoisted };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();
@@ -217,7 +219,7 @@ export default Marko._.template((input: Input) => {
                   value: () => item,
                 });
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { dynamicHoisted };
+                readonly [Marko._.scope] = { dynamicHoisted: dynamicHoisted };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();

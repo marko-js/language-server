@@ -1,3 +1,4 @@
+ 
 export interface Input {}
 export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
@@ -5,7 +6,7 @@ export default Marko._.template((input: Input) => {
 {const { %x } = Marko._.returned(() => __marko_internal_rendered_1);
 const __marko_internal_rendered_1 = __marko_internal_module_1().default._(// Should be resistant to syntax errors.
 {
-"value": 1
+value: 1
 ,
 });
 }Marko._.noop({ input, $global, $signal });

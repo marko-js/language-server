@@ -1,0 +1,10 @@
+exit 1
+
+class {} component blocks are no longer supported. Use <let> and <const> tags for state. (src/class-block.marko:1:1)
+> 1 | class {
+    | ^^^^^ class {} component blocks are no longer supported. Use <let> and <const> tags for state.
+  2 |   onCreate() {}
+  3 | }
+  4 |
+
+dist/class-block.d.marko.ts

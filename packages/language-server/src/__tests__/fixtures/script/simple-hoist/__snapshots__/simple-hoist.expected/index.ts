@@ -17,6 +17,9 @@ export default Marko._.template((input: Input) => {
           "value",
           __marko_internal_rendered_2,
         );
+        void x;
+        void x;
+        void x;
         [x];
         {
           const el = Marko._.el("button");
@@ -30,7 +33,7 @@ export default Marko._.template((input: Input) => {
           });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { x, el };
+              readonly [Marko._.scope] = { x: x, el: el };
               declare return: Return;
               constructor(_?: Return) {}
             })();

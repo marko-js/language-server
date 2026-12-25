@@ -39,7 +39,7 @@ export default Marko._.template((input: Input) => {
                   });
                 [baz];
                 return new (class MarkoReturn<Return = void> {
-                  readonly [Marko._.scope] = { c };
+                  readonly [Marko._.scope] = { c: c };
                   declare return: Return;
                   constructor(_?: Return) {}
                 })();
@@ -47,7 +47,11 @@ export default Marko._.template((input: Input) => {
             },
           );
           return {
-            scope: { ...Marko._.readScope(__marko_internal_rendered_4), a, b },
+            scope: {
+              ...Marko._.readScope(__marko_internal_rendered_4),
+              a: a,
+              b: b,
+            },
           };
         }
       }
@@ -64,7 +68,7 @@ export default Marko._.template((input: Input) => {
             value: { d: () => 1 } as const,
           });
         return {
-          scope: { d },
+          scope: { d: d },
         };
       }
     } else {
@@ -75,7 +79,7 @@ export default Marko._.template((input: Input) => {
             value: { d: () => 2 } as const,
           });
         return {
-          scope: { d },
+          scope: { d: d },
         };
       }
     }

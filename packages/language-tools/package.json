@@ -21,7 +21,8 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.js"
     },
-    "./marko.internal.d.ts": "./marko.internal.d.ts"
+    "./marko.internal.d.ts": "./marko.internal.d.ts",
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -37,14 +38,32 @@
     "test": "mocha './src/**/__tests__/*.test.ts'"
   },
   "dependencies": {
-    "@marko/compiler": "^5.43.5",
-    "htmljs-parser": "^5.22.2",
+    "@marko/compiler": "^5.46.0",
+    "htmljs-parser": "^5.23.0",
     "relative-import-path": "^1.0.1"
   },
   "devDependencies": {
     "@types/babel__code-frame": "^7.27.0",
-    "marko": "^5.43.0",
+    "marko": "^5.44.0",
     "mitata": "^1.0.34",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "./dist/content-mapper.js"
+      ],
+      "compilerOptions": [
+        "outDir",
+        "declarationDir",
+        "rootDir",
+        "declaration",
+        "composite",
+        "allowJs",
+        "checkJs"
+      ],
+      "dynamicConfig": true
+    }
   }
 }

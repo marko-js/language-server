@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
 
-import { Project } from "@marko/language-tools";
+import fs from "fs";
 import path from "path";
-import { CancellationToken } from "vscode-languageserver";
+import type { TextEdit } from "vscode-languageserver";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import { URI } from "vscode-uri";
 
 import MarkoLanguageService, { documents } from "../service";
 import * as workspace from "../utils/workspace";
-
-Project.setDefaultTypePaths({
-  internalTypesFile:
-    require.resolve("@marko/language-tools/marko.internal.d.ts"),
-  markoTypesFile: require.resolve("marko/index.d.ts"),
-});
+import { TSServer } from "./util/ts-server";
 
 // `doComplete` reads editor config through the workspace connection; a stub that
 // resolves every section to `{}` keeps the default preferences (auto-imports on).
@@ -124,45 +120,126 @@ describe("marko component default export naming", () => {
     assert.match(out, /const MyButtonVariant: Marko\.Template</);
     assert.match(out, /export default MyButtonVariant;/);
   });
+});
 
-  it("offers a clean `import MyComponent` auto-import", async () => {
-    const { uris, dispose } = openAll({
-      "components/my-component.marko": "<div/>\n",
-      "index.marko": "static const a = MyComponent\n",
-    });
-    try {
-      const doc = documents.get(uris["index.marko"])!;
-      const text = "static const a = MyComponent\n";
-      const result = await MarkoLanguageService.doComplete(
-        doc,
-        {
-          textDocument: { uri: uris["index.marko"] },
-          position: doc.positionAt(text.indexOf("MyComponent") + 11),
-          context: { triggerKind: 1 },
-        } as never,
-        CancellationToken.None,
+describe("auto import of a component", () => {
+  const imported = 'import MyComponent from "./components/my-component.marko";';
+  // Each template, and what adding the import makes it, as TypeScript's quick
+  // fix and its completion's additional edit both should.
+  const cases: Record<string, [text: string, expected: string]> = {
+    "tag first": [
+      "<div>${MyComponent}</div>\n",
+      `${imported}\n\n<div>\${MyComponent}</div>\n`,
+    ],
+    "placeholder first": [
+      "${MyComponent}\n",
+      `${imported}\n\n\${MyComponent}\n`,
+    ],
+    "comment first": [
+      "<!-- hi -->\n<div>${MyComponent}</div>\n",
+      `<!-- hi -->\n${imported}\n\n<div>\${MyComponent}</div>\n`,
+    ],
+    "scriptlet first": [
+      "$ const a = MyComponent;\n<div>${a}</div>\n",
+      `${imported}\n\n$ const a = MyComponent;\n<div>\${a}</div>\n`,
+    ],
+    "static first": [
+      "static const a = MyComponent;\n",
+      `${imported}\n\nstatic const a = MyComponent;\n`,
+    ],
+    "class first": [
+      "class {\n  onCreate() {\n    MyComponent;\n  }\n}\n<div/>\n",
+      `${imported}\n\nclass {\n  onCreate() {\n    MyComponent;\n  }\n}\n<div/>\n`,
+    ],
+    "blank line first": [
+      "\n<div>${MyComponent}</div>\n",
+      `${imported}\n\n<div>\${MyComponent}</div>\n`,
+    ],
+    "import sorted before": [
+      'import { z } from "./zzz";\n<div>${MyComponent}${z}</div>\n',
+      `${imported}\nimport { z } from "./zzz";\n<div>\${MyComponent}\${z}</div>\n`,
+    ],
+    "import sorted after, then static": [
+      'import { a } from "./aaa";\nstatic const b = a;\n<div>${MyComponent}${b}</div>\n',
+      `import { a } from "./aaa";\n${imported}\nstatic const b = a;\n<div>\${MyComponent}\${b}</div>\n`,
+    ],
+  };
+
+  // TypeScript's language server only sees files on disk (or open in it).
+  let dir: string;
+  let tsServer: TSServer;
+  before(async () => {
+    dir = fs.mkdtempSync(
+      path.join(__dirname, "fixtures", "script", "__auto-import-"),
+    );
+    fs.mkdirSync(path.join(dir, "components"));
+    fs.writeFileSync(
+      path.join(dir, "components/my-component.marko"),
+      "<div/>\n",
+    );
+    fs.writeFileSync(path.join(dir, "aaa.ts"), "export const a = 1;\n");
+    fs.writeFileSync(path.join(dir, "zzz.ts"), "export const z = 1;\n");
+    let i = 0;
+    for (const [text] of Object.values(cases)) {
+      fs.writeFileSync(path.join(dir, `${i}.marko`), text);
+      fs.writeFileSync(
+        path.join(dir, `${i++}-crlf.marko`),
+        text.replace(/\n/g, "\r\n"),
       );
-      const items = Array.isArray(result) ? result : (result?.items ?? []);
-      const item = items.find(
-        (i) =>
-          i.label === "MyComponent" &&
-          /\.marko$/.test(
-            (i.data as { originalSource?: string })?.originalSource ?? "",
-          ),
-      );
-      assert.ok(item, "expected a MyComponent auto-import");
-      const resolved = await MarkoLanguageService.doCompletionResolve(
-        JSON.parse(JSON.stringify(item)),
-        CancellationToken.None,
-      );
-      assert.equal(
-        (resolved?.additionalTextEdits ?? [])
-          .map((e) => e.newText.trim())
-          .join(""),
-        'import MyComponent from "./components/my-component.marko";',
-      );
-    } finally {
-      dispose();
     }
+    // Started after the files exist: the server is not told of new files.
+    tsServer = await TSServer.start(path.join(__dirname, "../../../.."));
+  });
+  after(async () => {
+    await tsServer?.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  Object.entries(cases).forEach(([name, [text, expected]], i) => {
+    it(`adds an import on a line of its own: ${name}`, async () => {
+      for (const crlf of [false, true]) {
+        const file = path.join(dir, `${i}${crlf ? "-crlf" : ""}.marko`);
+        const source = crlf ? text.replace(/\n/g, "\r\n") : text;
+        const doc = TextDocument.create(file, "marko", 1, source);
+        const apply = (edits: TextEdit[] | undefined) => {
+          const result = TextDocument.applyEdits(doc, edits ?? []);
+          // TypeScript writes the import with its own line breaks.
+          assert.doesNotMatch(result, /\r(?!\n)/, "split a line break");
+          return crlf ? result.replace(/\r\n/g, "\n") : result;
+        };
+        tsServer.open(file, source);
+
+        const diagnostic = (await tsServer.diagnostics(file)).find((d) =>
+          String(d.message).includes("'MyComponent'"),
+        );
+        assert.ok(diagnostic, `expected MyComponent to be missing (${file})`);
+        const fix = (await tsServer.quickFixes(file, diagnostic)).find((a) =>
+          a.title.includes("my-component.marko"),
+        );
+        assert.ok(fix, `expected an import quick fix (${file})`);
+        assert.equal(
+          apply(fix.edit?.changes?.[URI.file(file).toString()]),
+          expected,
+          `quick fix (${file})`,
+        );
+
+        const items = await tsServer.completions(
+          file,
+          doc.positionAt(source.indexOf("MyComponent") + "MyComponent".length),
+        );
+        const item = items.find(
+          (i) =>
+            i.label === "MyComponent" &&
+            /my-component\.marko/.test(JSON.stringify(i)),
+        );
+        assert.ok(item, `expected a MyComponent auto import (${file})`);
+        const resolved = await tsServer.resolveCompletion(item);
+        assert.equal(
+          apply(resolved.additionalTextEdits),
+          expected,
+          `completion (${file})`,
+        );
+      }
+    });
   });
 });

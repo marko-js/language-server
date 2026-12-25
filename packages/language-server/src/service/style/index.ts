@@ -1,4 +1,10 @@
-import { type Extracted, extractStyle } from "@marko/language-tools";
+import {
+  type Extracted,
+  extractStyle,
+  getStyleModuleSelectors,
+  type Node,
+  NodeType,
+} from "@marko/language-tools";
 import {
   getCSSLanguageService,
   getLESSLanguageService,
@@ -23,7 +29,7 @@ import {
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
-import { processDoc } from "../../utils/file";
+import { getMarkoFile, processDoc } from "../../utils/file";
 import fileSystemProvider from "../../utils/file-system";
 import resolveReference from "../../utils/resolve-url";
 import type { Plugin } from "../types";
@@ -129,6 +135,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const result: Location[] = [];
       for (const location of style.service.findReferences(
@@ -203,6 +210,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const result: DocumentHighlight[] = [];
       for (const highlight of style.service.findDocumentHighlights(
@@ -307,6 +315,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedPos = style.extracted.generatedPositionAt(sourceOffset);
       if (generatedPos === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const range = style.service.prepareRename(
         style.virtualDoc,
@@ -328,6 +337,7 @@ const StyleSheetService: Partial<Plugin> = {
       // Find the first stylesheet data that contains the offset.
       const generatedOffset = style.extracted.generatedOffsetAt(sourceOffset);
       if (generatedOffset === undefined) continue;
+      if (isModuleName(doc, sourceOffset)) return;
 
       const result = style.service.doRename(
         style.virtualDoc,
@@ -413,6 +423,24 @@ const StyleSheetService: Partial<Plugin> = {
 };
 
 export { StyleSheetService as default };
+
+/**
+ * Whether the offset is in a class or id of a `<style/styles>`, which are
+ * TypeScript's to find and rename: it knows the uses of `styles` too.
+ */
+function isModuleName(doc: TextDocument, offset: number) {
+  const { parsed } = getMarkoFile(doc);
+  let node: Node.AnyNode | undefined = parsed.nodeAt(offset);
+  while (node && node.type !== NodeType.Tag) node = node.parent;
+  if (!node?.var || node.nameText !== "style") return false;
+  for (const ranges of getStyleModuleSelectors(parsed.code, node).values()) {
+    // From the `.` or `#`, which is before the name.
+    if (ranges.some(({ start, end }) => start <= offset + 1 && offset <= end)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function processStyle(doc: TextDocument) {
   return processDoc(doc, ({ uri, version, parsed, lookup }) => {

@@ -1,7 +1,5 @@
-// Shared esbuild pieces for bundles that embed the Marko TypeScript tooling
-// (the language server and the @marko/ts-plugin). Both bundle typescript and
-// @marko/language-tools, so they need the same dependency fixups and the same
-// runtime asset copying.
+// Shared esbuild pieces for the VS Code extension bundles, which embed the
+// language server and the content mapper from source.
 import type { Plugin } from "esbuild";
 import fs from "fs/promises";
 import { createRequire } from "module";
@@ -12,35 +10,67 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const packagesDir = path.join(here, "../packages");
 const require = createRequire(import.meta.url);
 
-// typescript is bundled (via @marko/language-tools), so the lib.*.d.ts and the
-// Marko type-def files must sit next to the bundle; the runtime resolves them
-// relative to its own __dirname.
+// The bundled content mapper points TypeScript at the Marko internal types,
+// which must sit next to the bundle.
 export async function copyMarkoBundleAssets(distDir: string): Promise<void> {
   await fs.mkdir(distDir, { recursive: true });
-  const tsLibDir = path.join(
-    require.resolve("typescript/package.json"),
-    "../lib",
-  );
   await Promise.all([
-    (async () => {
-      const dir = await fs.opendir(tsLibDir);
-      for await (const entry of dir) {
-        if (entry.isFile() && /^lib\..*\.d\.ts$/.test(entry.name)) {
-          await fs.copyFile(
-            path.join(tsLibDir, entry.name),
-            path.join(distDir, entry.name),
-          );
-        }
-      }
-    })(),
     fs.copyFile(
       path.join(packagesDir, "language-tools/marko.internal.d.ts"),
       path.join(distDir, "marko.internal.d.ts"),
     ),
-    fs.copyFile(
-      path.join(require.resolve("marko/package.json"), "../index.d.ts"),
-      path.join(distDir, "marko.runtime.d.ts"),
+    copyMarkoTypes(path.join(distDir, "types/node_modules")),
+  ]);
+}
+
+/**
+ * Marko's runtime types and the packages they import, for templates in a
+ * project without `marko` installed: `<dir>/marko/index.d.ts` loads them.
+ * The types of its core tags are copied to `<dir>/<specifier>` for each
+ * specifier the bundled translator's tags name (eg
+ * `@marko/runtime-tags/tags/let.d.marko`).
+ */
+async function copyMarkoTypes(dir: string) {
+  const markoDir = path.dirname(require.resolve("marko/package.json"));
+  const markoRequire = createRequire(markoDir + "/");
+  const { taglibs } = markoRequire("./translator") as {
+    taglibs: [string, Record<string, { types?: unknown } | undefined>][];
+  };
+  const tagTypes = taglibs.flatMap(([, taglib]) =>
+    Object.values(taglib).flatMap((tag) =>
+      typeof tag?.types === "string" ? [tag.types] : [],
     ),
+  );
+  const runtimeTagsDir = path.dirname(
+    createRequire(markoDir + "/").resolve("@marko/runtime-tags/package.json"),
+  );
+  const csstypeDir = path.dirname(
+    createRequire(runtimeTagsDir + "/").resolve("csstype/package.json"),
+  );
+  const packages: [string, string, string[]][] = [
+    ["marko", markoDir, ["index.d.ts", "tags-html.d.ts"]],
+    ["@marko/runtime-tags", runtimeTagsDir, ["index.d.ts", "tags-html.d.ts"]],
+    ["csstype", csstypeDir, ["index.d.ts"]],
+  ];
+  await Promise.all([
+    ...packages.map(async ([name, from, files]) => {
+      const to = path.join(dir, name);
+      await fs.mkdir(to, { recursive: true });
+      await Promise.all([
+        fs.writeFile(
+          path.join(to, "package.json"),
+          JSON.stringify({ name, types: "index.d.ts" }),
+        ),
+        ...files.map((file) =>
+          fs.copyFile(path.join(from, file), path.join(to, file)),
+        ),
+      ]);
+    }),
+    ...tagTypes.map(async (specifier) => {
+      const to = path.join(dir, specifier);
+      await fs.mkdir(path.dirname(to), { recursive: true });
+      await fs.copyFile(markoRequire.resolve(specifier), to);
+    }),
   ]);
 }
 

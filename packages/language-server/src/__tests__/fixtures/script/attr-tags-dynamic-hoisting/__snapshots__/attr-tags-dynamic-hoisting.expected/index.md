@@ -121,6 +121,33 @@
 ```
 
 ## Diagnostics
+### Ln 1, Col 1
+```marko
+> 1 | static const users = [{ name: "a" }, { name: "b" }];
+    | ^ Cannot mix Tags API and Class API features in the same file:
+
+Tag variable at src/__tests__/fixtures/script/attr-tags-dynamic-hoisting/index.marko(9,12):
+   7 | <panel>
+   8 |   <@section>
+>  9 |     <const/fromRepeated=() => "repeated" as const/>
+     |            ^^^^^^^^^^^^
+  10 |   </@section>
+  11 |   <@section/>
+  12 | </panel>
+
+Scriptlet at src/__tests__/fixtures/script/attr-tags-dynamic-hoisting/index.marko(125,5):
+  123 |   <@section/>
+  124 |   <if=flag>
+> 125 |     $ const label = "scriptlet";
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  126 |     <@section>
+  127 |       <const/fromScriptletIf=() => label/>
+  128 |     </@section>
+  2 | static const cols = ["x", "y"];
+  3 | static const flag = Math.random() > 0.5;
+  4 | static const list = [1, 2];
+```
+
 ### Ln 109, Col 12
 ```marko
   107 | // inference when its argument has an unannotated param)

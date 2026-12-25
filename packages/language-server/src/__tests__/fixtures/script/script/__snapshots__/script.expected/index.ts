@@ -20,6 +20,7 @@ const Input = Marko._.templateOf(<T extends string>(input: Input<T>) => {
           "value",
           __marko_internal_rendered_2,
         );
+        void x;
         {
           const y = Marko._.returned(() => __marko_internal_rendered_3);
           const __marko_internal_rendered_3 =
@@ -31,6 +32,7 @@ const Input = Marko._.templateOf(<T extends string>(input: Input<T>) => {
             "value",
             __marko_internal_rendered_3,
           );
+          void y;
           {
             const promise = Marko._.returned(() => __marko_internal_rendered_4);
             const __marko_internal_rendered_4 =
@@ -55,7 +57,7 @@ const Input = Marko._.templateOf(<T extends string>(input: Input<T>) => {
             });
             return () => {
               return new (class MarkoReturn<Return = void> {
-                readonly [Marko._.scope] = { x, y, promise };
+                readonly [Marko._.scope] = { x: x, y: y, promise: promise };
                 declare return: Return;
                 constructor(_?: Return) {}
               })();

@@ -1,4 +1,31 @@
 ## Diagnostics
+### Ln 1, Col 1
+```marko
+> 1 | static const tuple = ["x", "y"] as const;
+    | ^ Cannot mix Tags API and Class API features in the same file:
+
+<while> tag at src/__tests__/fixtures/script/attr-tags-required/index.marko(41,4):
+  39 | // Only in a while: given
+  40 | <req-menu>
+> 41 |   <while=flag>
+     |    ^^^^^
+  42 |     <@req/>
+  43 |   </while>
+  44 | </req-menu>
+
+Tag variable at src/__tests__/fixtures/script/attr-tags-required/index.marko(61,9):
+  59 |
+  60 | // By a <define> tag
+> 61 | <define/Req|input: { req: Marko.AttrTag<{ content?: Marko.Body }> }|>
+     |         ^^^
+  62 |   <${input.req.content}/>
+  63 | </define>
+  64 |
+  2 | static const cols = ["x", "y"];
+  3 | import ReqMenu from "./tags/req-menu/index.marko";
+  4 | import GenericClassBody from "./components/generic-class-body.marko";
+```
+
 ### Ln 41, Col 4
 ```marko
   39 | // Only in a while: given
@@ -15,7 +42,7 @@
   75 |
   76 | // An unknown attribute, with the attribute tag given
 > 77 | <req-menu bogus=1>
-     |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   78 |   <@req/>
   79 |   <@req/>
   80 | </req-menu>
@@ -38,8 +65,8 @@
   265 |   <@other/>
   266 | </idx-menu>
 > 267 | <idx-menu>
-      |  ^^^^^^^^ Argument of type '{ other: never; [attributeTags]: [NoInfer<{ other: { label: string; [Symbol.iterator]: any; }; }>]; }' is not assignable to parameter of type 'Input & AttributeTags<Input>'.
-  Property 'req' is missing in type '{ other: never; [attributeTags]: [NoInfer<{ other: { label: string; [Symbol.iterator]: any; }; }>]; }' but required in type 'Input'.
+      |  ^^^^^^^^ Argument of type '{ [attributeTags]: [NoInfer<{ other: { label: string; [Symbol.iterator]: any; }; }>]; other: never; }' is not assignable to parameter of type 'Input & AttributeTags<Input>'.
+  Property 'req' is missing in type '{ [attributeTags]: [NoInfer<{ other: { label: string; [Symbol.iterator]: any; }; }>]; other: never; }' but required in type 'Input'.
   268 |   <for|t| of=cols>
   269 |     <@other label=t/>
   270 |   </for>
@@ -54,8 +81,8 @@
 > 295 |   <for|label| of=tuple>
       | ^^^^^^^^^^^^^^^^^^^^^^^
 > 296 |     <@req label=label/>
-      | ^^^^^^^^^^ Argument of type '{ req: never; [attributeTags]: [NoInfer<{ req: { label: "x" | "y"; [Symbol.iterator]: any; }; }>]; title: number; }' is not assignable to parameter of type 'Input & AttributeTags<Input>'.
-  Type '{ req: never; [attributeTags]: [NoInfer<{ req: { label: "x" | "y"; [Symbol.iterator]: any; }; }>]; title: number; }' is not assignable to type 'Input'.
+      | ^^^^^^^^^^ Argument of type '{ title: number; [attributeTags]: [NoInfer<{ req: { label: "x" | "y"; [Symbol.iterator]: any; }; }>]; req: never; }' is not assignable to parameter of type 'Input & AttributeTags<Input>'.
+  Type '{ title: number; [attributeTags]: [NoInfer<{ req: { label: "x" | "y"; [Symbol.iterator]: any; }; }>]; req: never; }' is not assignable to type 'Input'.
     Types of property 'title' are incompatible.
       Type 'number' is not assignable to type 'string'.
   297 |   </for>

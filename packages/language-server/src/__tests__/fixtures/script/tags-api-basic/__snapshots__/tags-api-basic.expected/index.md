@@ -46,11 +46,22 @@
 ```
 
 ## Diagnostics
-### Ln 2, Col 1
+### Ln 34, Col 21
+```marko
+  32 |     <span class="sub-note">phoneType: ${type}</span>
+  33 |
+> 34 |     <for|mobile, i, all| of=mobileList>
+     |                     ^^^ The [`<for>` tag](https://markojs.com/docs/reference/core-tag#for) only provides `|item, index|` with `of=`, so this parameter is never supplied.
+  35 | //                          ^?
+  36 |       <span id=i>${mobile} ${i} ${all.length}</span>
+  37 | //                 ^?        ^?
+```
+
+### Ln 2, Col 10
 ```marko
   1 | import FancyButton from "<fancy-button>";
 > 2 | import { get } from "@ebay/retriever";
-    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 'get' is declared but its value is never read.
+    |          ^^^ 'get' is declared but its value is never read.
   3 | /** Hi */
   4 | export interface Input {
   5 |   year: number,

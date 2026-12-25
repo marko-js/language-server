@@ -355,10 +355,7 @@ const Input: Marko.Template<Input, void> & {
     __marko_internal_renderer_3(__marko_internal_module_4().default)({
       group: {
         selected: both,
-        selectedChange(
-          // @ts-ignore
-          _both,
-        ) {
+        selectedChange(_both) {
           __marko_internal_change__both.both = _both;
         },
         [Symbol.iterator]: Marko._.any,
@@ -367,10 +364,7 @@ const Input: Marko.Template<Input, void> & {
         {
           group: {
             selected: both,
-            selectedChange(
-              // @ts-ignore
-              _both,
-            ) {
+            selectedChange(_both) {
               __marko_internal_change__both.both = _both;
             },
             [Symbol.iterator]: Marko._.any,
@@ -398,10 +392,7 @@ const Input: Marko.Template<Input, void> & {
       __marko_internal_renderer_3(__marko_internal_module_4().default)({
         group: {
           selected: text,
-          selectedChange(
-            // @ts-ignore
-            _text,
-          ) {
+          selectedChange(_text) {
             __marko_internal_change__text.text = _text;
           },
           [Symbol.iterator]: Marko._.any,
@@ -410,10 +401,7 @@ const Input: Marko.Template<Input, void> & {
           {
             group: {
               selected: text,
-              selectedChange(
-                // @ts-ignore
-                _text,
-              ) {
+              selectedChange(_text) {
                 __marko_internal_change__text.text = _text;
               },
               [Symbol.iterator]: Marko._.any,

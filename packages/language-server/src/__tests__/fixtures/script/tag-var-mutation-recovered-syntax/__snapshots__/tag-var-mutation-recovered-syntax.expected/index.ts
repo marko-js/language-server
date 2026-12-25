@@ -1,3 +1,4 @@
+ 
 export interface Input {}
 export default Marko._.template((input: Input) => {
   const $signal = Marko._.any as AbortSignal;
@@ -8,14 +9,15 @@ const __marko_internal_rendered_1 = __marko_internal_module_1().default._(// A h
 // (`tion f(y: number)` reads `y: number` as a TSTypeCastExpression) must not
 // fail the template's analysis while it mutates a tag variable.
 {
-"value": 1
+value: 1
 ,
 });
 const __marko_internal_change__x = Marko._.change("x", "value", __marko_internal_rendered_1);
+void x;
 Marko._.renderNativeTag("button")({
-"onClick"(){
+onClick(){
   tion update(y: number) {
-    __marko_internal_change__x.x = y;
+     __marko_internal_change__x.x = y;
   }
 },
 [Marko._.content]: Marko._.voidBody,

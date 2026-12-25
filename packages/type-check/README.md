@@ -1,81 +1,114 @@
 # Marko Type Check (@marko/type-check)
 
-A CLI for running type checks on .marko, .ts, and .js files.
+Builds a Marko project with TypeScript 7 and ships its templates.
+
+TypeScript itself type checks `.marko` files and emits their declarations
+through the [`@marko/language-tools` content mapper](../language-tools#type-checking-marko-with-typescript).
+What it does not do is emit the templates: `mtc` runs the build, then writes
+each template, with its TypeScript removed, next to the emitted JavaScript.
 
 ## Installation
 
+```sh
+npm install --save-dev typescript@latest @marko/language-tools @marko/type-check
 ```
-npm install --save-dev @marko/type-check
+
+`mtc` requires TypeScript or [tsrs](https://github.com/oxc-project/tsrs) 7.1
+or later. A project that keeps an older `typescript` for tools that need one (eg
+`typescript-eslint`) can install either beside it: `tsrs`, which `mtc` uses
+wherever it is installed, or TypeScript 7 as `@typescript/native`:
+
+```sh
+npm install --save-dev @typescript/native@npm:typescript@latest
 ```
+
+`tsconfig.json` must name the content mapper:
+
+```jsonc
+{
+  "compilerOptions": {
+    "declaration": true, // emits `x.d.marko.ts` beside each template
+    "outDir": "dist",
+    "rootDir": "src",
+  },
+  "contentMappers": [
+    { "package": "@marko/language-tools", "extensions": [".marko"] },
+  ],
+  "include": ["src"],
+}
+```
+
+Without an `outDir` or `declarationDir`, declarations are emitted beside the
+templates, where the next build would fail with TS5055 if `include` matches them:
+exclude them, with `"exclude": ["**/*.d.marko.ts"]`.
+
+To emit the JavaScript files of a template (eg a `component.js` or `style.js`
+beside it), set `allowJs`.
 
 ## Usage
 
-Use the `marko-type-check` or `mtc` command followed by options to run type checks on your project files:
-
-```terminal
-marko-type-check [options]
-
-# or with the shorthand
-mtc [options]
+```sh
+mtc [project...] [tsc --build options]
 ```
 
-## Options
+- Each `project` is a `tsconfig.json` or `jsconfig.json`, or a directory with
+  one (default: the nearest one from the current directory; `-p` works too).
+- Anything else goes to `tsc --build`, eg `mtc --verbose` or `mtc --force`,
+  and `mtc` reads the options below as `tsc` does, in any case.
 
-| Option           | Alias | Description                                                            | Default Value                      |
-| ---------------- | ----- | ---------------------------------------------------------------------- | ---------------------------------- |
-| --project <path> | -p    | Path to the tsconfig or jsconfig file                                  | ./tsconfig.json or ./jsconfig.json |
-| --display <type> | -d    | Set the display type for error output. Choices: codeframe or condensed | codeframe                          |
-| --help           | -h    | Display the help text                                                  |                                    |
-| --version        | -v    | Display the CLI version, Marko version, and TypeScript version         |                                    |
+`mtc` runs `tsc --build --runExternalCode` (or `tsrs --build`), so type errors,
+project references and incremental builds behave as they do with `tsc`. Then,
+for each project that emits JavaScript, it writes each of its templates,
+including any it only imports, to `outDir` with its types stripped
+(rewriting relative `.ts` imports to `.js`, as TypeScript's
+`rewriteRelativeImportExtensions` does), once TypeScript has emitted the
+project; a template unchanged since it was written is skipped.
+A legacy `x.d.marko` written by hand beside a template ships as is, in place
+of the declaration TypeScript emits. A project's own template is otherwise
+typed from its source, whatever `x.d.marko.ts` is beside it; one its config
+does not include is typed by that `x.d.marko.ts`, which ships as is.
 
-## Examples
+A build is refused when an output would overwrite a template it reads, or when
+two templates would be written to one file.
 
-### Run type check with the default tsconfig.json file:
+- `--clean` also removes the output of each current template, and `--dry` writes
+  none. As with `tsc`, the output of a template since renamed or deleted stays:
+  empty the output directory before publishing, and build with `--force` if the
+  build info is not in it.
+- `--force` also rewrites every template, eg after updating Marko.
+- `--watch` is not supported: run `tsc --build --watch --runExternalCode` (or
+  `tsrs`) to type check as files change.
 
-```
-marko-type-check
-```
+`tsc --noEmit --runExternalCode` type checks too, but can miss a mistake in a
+template's markup (eg an unclosed tag), which `mtc` reports when it writes the
+template. Neither reports the rest of what Marko's compiler checks (eg an
+unknown tag): that comes from compiling the templates.
 
-### Run type check with a custom jsconfig.json file and condensed error output:
+## Output
 
-```
-mtc -p ./jsconfig.json -d condensed
-```
+For `src/tags/counter.marko`:
 
-## FAQ
+- `dist/tags/counter.marko`: the template, types stripped.
+- `dist/tags/counter.d.marko.ts`: its declaration, emitted by TypeScript.
 
-### What files are emitted?
+A project using the package types the template from the declaration beside
+it, through the content mapper; without the mapper, TypeScript finds the
+declaration for a `.marko` import when `allowArbitraryExtensions` is on.
 
-Outputs files are similar to the [`tsc` cli in build mode](https://www.typescriptlang.org/docs/handbook/project-references.html). Meaning `.js` and `.d.ts` files will be output (depending on your project config). Beyond that `.marko` files _with their types stripped_ and an associated `.d.marko.ts` file will be output that serve the same purpose as the `.js` and `.d.ts` files.
+## Upgrading from version 3
 
-### What is a `.d.marko.ts` file?
+TypeScript 7 builds the project now, and the tsconfig decides what it does:
 
-A template's declaration: the one TypeScript emits for the template's script, as it emits a `.d.ts` for a `.ts` file. It names only Marko's own types, as one written by hand would:
-
-```ts
-export interface Input<T> {
-  items: T[];
-}
-declare const Input: Marko.TemplateOf<<T>(input: Input<T>) => void>;
-export default Input;
-```
-
-A template is a `Marko.Template<Input, Return>`, and a generic one is `Marko.TemplateOf` its signature, from which a tag infers its type arguments (`Marko.TemplateOf` is declared by Marko's types as of `marko` 5.41 and 6.5). A Class API template's also has its `Component` (`Marko.Template<Input, void> & { Component: typeof Component }`), which tells it from one written in the Tags API. A split component's template takes its component's input, `Marko.ComponentInput<typeof import("./x.component")>`, and exports its `Component` as `Marko.ComponentOf<typeof import("./x.component")>` (as of `marko` 5.43). Its methods are those of the runtime that reads it; a generic template's take its input for its type parameters' constraints, so to call them with a given input, assert it as a template of that input: `const numbers = List as Marko.Template<Input<number>>;`.
-
-A template of another project (eg a package's) with an `x.d.marko.ts` next to it is typed by the declaration, as a `.js` file is by its `.d.ts`. That is what TypeScript itself reads for an import of `x.marko`, with `allowArbitraryExtensions`. A project's own template is typed from its source, and its declaration is emitted from it, whatever `x.d.marko.ts` is beside it (eg the one a build without an `outDir` wrote).
-
-### What is a `.d.marko` file?
-
-A declaration written in Marko syntax, whose script is read as TypeScript, which this tool emitted before `.d.marko.ts`. One is still read next to a template that has no `.d.marko.ts`, or where a tag's `types` names it (as Marko's own core tags do), and one written by hand in a project ships as it is written.
-
-### Does this replace `tsc`?
-
-Yes this replaces `tsc` since in order to provide proper type checking for `.marko` files the `.ts` and `.js` files must be processed as well.
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md) for more information on how to contribute.
+- Name the content mapper in it, as above, and install `@marko/language-tools`
+  in the project itself. List `.module.css` too if templates import CSS modules,
+  and include `.marko-run/*` in a `@marko/run` project.
+- `mtc` no longer turns on `allowJs`, `composite`, `incremental`, `declaration`,
+  `skipLibCheck` or `isolatedModules`. Set the ones the project relies on.
+- `mtc` exits as `tsc --build` does: with 2 when type errors did not stop it
+  from emitting.
+- TypeScript 7 does not read Yarn Plug'n'Play installs: use
+  `nodeLinker: node-modules`.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+MIT

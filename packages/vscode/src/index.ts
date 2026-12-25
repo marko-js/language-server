@@ -1,9 +1,17 @@
+import type {
+  ContentMapperContribution,
+  ExtensionAPI as TypeScriptAPI,
+} from "typescript-7/vscode";
 import {
   commands,
+  env,
+  type Extension,
   type ExtensionContext,
+  extensions,
   Position,
   Range,
   TextEdit,
+  Uri,
   ViewColumn,
   window,
   workspace,
@@ -17,6 +25,14 @@ import {
 } from "vscode-languageclient/node";
 
 let client: LanguageClient;
+
+// TypeScript 7's extension, which serves TypeScript features for `.marko`
+// files through the `@marko/language-tools` content mapper.
+const TYPESCRIPT_EXTENSION_ID = "TypeScriptTeam.native-preview";
+const TYPESCRIPT_DOCS =
+  "https://github.com/marko-js/language-server/tree/main/packages/vscode#typescript";
+// Names the content mapper declares for the template's own use.
+const internalNameReg = /^__marko_internal_/;
 
 export async function activate(ctx: ExtensionContext) {
   const module = ctx.asAbsolutePath("dist/server");
@@ -40,22 +56,8 @@ export async function activate(ctx: ExtensionContext) {
       { scheme: "file", language: "marko" },
       { scheme: "untitled", language: "marko" },
     ],
-    synchronize: {
-      // Synchronize the setting section 'marko' to the server
-      configurationSection: "marko",
-      fileEvents: [
-        workspace.createFileSystemWatcher(
-          "**/{*.ts,*.mts,*.cts,*.js,*.mjs,*.cjs,*.marko,*.module.css,*.module.scss,*.module.less,marko.json,marko-tag.json,tsconfig.json,tsconfig.*.json,jsconfig.json,package.json,package-lock.json,pnpm-lock.yaml,yarn.lock}",
-        ),
-        // Tag directories moved or deleted as a whole, which are reported
-        // alone: a tags directory and the two levels of directories Marko
-        // discovers tags in. The language server watches the same with other
-        // clients.
-        workspace.createFileSystemWatcher("**/{tags,components}"),
-        workspace.createFileSystemWatcher("**/{tags,components}/*"),
-        workspace.createFileSystemWatcher("**/{tags,components}/*/*"),
-      ],
-    },
+    // The server registers its own file watchers.
+    synchronize: { configurationSection: "marko" },
   };
 
   // Create the language client and start the client.
@@ -137,13 +139,137 @@ export async function activate(ctx: ExtensionContext) {
 
       await Promise.all([
         restartMarko,
-        commands.executeCommand("typescript.restartTsServer"),
+        typescriptServesTemplates() &&
+          commands.executeCommand("typescript.native-preview.restart"),
       ]);
     }),
   );
 
-  // Start the client. This will also launch the server
-  await client.start();
+  await Promise.all([
+    // Start the client. This will also launch the server
+    client.start(),
+    setupTypeScript(ctx),
+  ]);
+}
+
+/** Registers with TypeScript 7, or offers to install it and then does. */
+async function setupTypeScript(ctx: ExtensionContext) {
+  if (extensions.getExtension(TYPESCRIPT_EXTENSION_ID)) {
+    return registerContentMapper(ctx);
+  }
+
+  const onInstalled = extensions.onDidChange(() => {
+    if (extensions.getExtension(TYPESCRIPT_EXTENSION_ID)) {
+      onInstalled.dispose();
+      void registerContentMapper(ctx);
+    }
+  });
+  ctx.subscriptions.push(onInstalled);
+
+  const dismissedKey = "typescriptPromptDismissed";
+  if (!ctx.globalState.get(dismissedKey)) void prompt();
+
+  async function prompt() {
+    const install = "Install";
+    const learnMore = "Learn More";
+    const dismiss = "Don't Show Again";
+    const choice = await window.showInformationMessage(
+      "TypeScript features in Marko templates now need the TypeScript 7 extension.",
+      install,
+      learnMore,
+      dismiss,
+    );
+    if (choice === install) {
+      await commands.executeCommand(
+        "workbench.extensions.installExtension",
+        TYPESCRIPT_EXTENSION_ID,
+      );
+    } else if (choice === learnMore) {
+      await env.openExternal(Uri.parse(TYPESCRIPT_DOCS));
+    } else if (choice === dismiss) {
+      await ctx.globalState.update(dismissedKey, true);
+    }
+  }
+}
+
+/** Whether TypeScript 7 is set to read `.marko` files in this window. */
+function typescriptServesTemplates() {
+  const config = workspace.getConfiguration();
+  return (
+    !!extensions.getExtension(TYPESCRIPT_EXTENSION_ID) &&
+    workspace.isTrusted &&
+    // The second is the deprecated name TypeScript 7's extension still reads.
+    (config.get("js/ts.experimental.useTsgo") === true ||
+      config.get("typescript.experimental.useTsgo") === true) &&
+    config.get("js/ts.contentMappers.enabled") !== false
+  );
+}
+
+/**
+ * Tell TypeScript 7 about `.marko` files: it then finds a project's own
+ * content mapper, and gives a template outside one the bundled mapper.
+ */
+export async function registerContentMapper(
+  ctx: Pick<ExtensionContext, "extension" | "subscriptions">,
+  extension = extensions.getExtension<TypeScriptAPI>(TYPESCRIPT_EXTENSION_ID),
+) {
+  if (!extension) return;
+
+  try {
+    const api = await extension.activate();
+    ctx.subscriptions.push(
+      api.registerContentMappers(
+        ctx.extension.id,
+        getContentMapperContributions(ctx.extension),
+      ),
+    );
+    ctx.subscriptions.push(
+      api.registerLspMiddleware(
+        "textDocument/completion",
+        (result, { params }) => {
+          if (!result || !params.textDocument.uri.endsWith(".marko")) {
+            return result;
+          }
+
+          // The generated helpers are in scope of every expression in a
+          // template.
+          const isPublic = (item: { label: string }) =>
+            !internalNameReg.test(item.label);
+          return Array.isArray(result)
+            ? result.filter(isPublic)
+            : { ...result, items: result.items.filter(isPublic) };
+        },
+      ),
+    );
+  } catch (err) {
+    console.error("Failed to register Marko with TypeScript 7:", err);
+  }
+}
+
+/**
+ * The `.marko` files TypeScript 7 reads, with the bundled mapper for those
+ * outside a project naming one.
+ */
+export function getContentMapperContributions(
+  extension: Extension<unknown>,
+): ContentMapperContribution[] {
+  return [
+    {
+      extensions: [".marko"],
+      inferredProjectContribution: {
+        manifest: {
+          name: "@marko/language-tools",
+          version: extension.packageJSON.version,
+          exec: [
+            "node",
+            Uri.joinPath(extension.extensionUri, "dist/content-mapper.js")
+              .fsPath,
+          ],
+          cwd: extension.extensionUri,
+        },
+      },
+    },
+  ];
 }
 
 export function deactivate(): Thenable<void> | void {

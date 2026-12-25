@@ -104,7 +104,7 @@
    8 |
    9 | // Repeated
 > 10 | <menu-tag bogus=1>
-     |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   11 |   <@item|{ foo }| size="small">${foo}</@item>
   12 |   <@item|{ foo }|>${foo}</@item>
   13 | </menu-tag>
@@ -115,7 +115,7 @@
   12 |   <@item|{ foo }|>${foo}</@item>
   13 | </menu-tag>
 > 14 | <Menu bogus=1>
-     |       ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   15 |   <@item|{ foo }| size="small">${foo}</@item>
   16 |   <@item|{ foo }|>${foo}</@item>
   17 | //                  ^?
@@ -126,7 +126,7 @@
   17 | //                  ^?
   18 | </Menu>
 > 19 | <${Menu} bogus=1>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   20 |   <@item|{ foo }| size="small">${foo}</@item>
   21 |   <@item|{ foo }|>${foo}</@item>
   22 | //                  ^?
@@ -137,7 +137,7 @@
   24 |
   25 | // In an if
 > 26 | <menu-tag bogus=1>
-     |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   27 |   <if=flag>
   28 |     <@item|{ foo }| size="small">${foo}</@item>
   29 |   </if>
@@ -148,7 +148,7 @@
   29 |   </if>
   30 | </menu-tag>
 > 31 | <Menu bogus=1>
-     |       ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   32 |   <if=flag>
   33 |     <@item|{ foo }| size="small">${foo}</@item>
   34 | //                                 ^?
@@ -159,7 +159,7 @@
   35 |   </if>
   36 | </Menu>
 > 37 | <${Menu} bogus=1>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   38 |   <if=flag>
   39 |     <@item|{ foo }| size="small">${foo}</@item>
   40 | //                                 ^?
@@ -170,7 +170,7 @@
   43 |
   44 | // In a for
 > 45 | <menu-tag bogus=1>
-     |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   46 |   <for|name| of=["a", "b"]>
   47 |     <@item|{ foo }|>${name} ${foo}</@item>
   48 |   </for>
@@ -181,7 +181,7 @@
   48 |   </for>
   49 | </menu-tag>
 > 50 | <Menu bogus=1>
-     |       ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   51 |   <for|name| of=["a", "b"]>
   52 |     <@item|{ foo }|>${name} ${foo}</@item>
   53 | //                            ^?
@@ -192,7 +192,7 @@
   54 |   </for>
   55 | </Menu>
 > 56 | <${Menu} bogus=1>
-     |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input & AttributeTags<Input>'.
+     |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input & AttributeTags<Input>'.
   57 |   <for|name| of=["a", "b"]>
   58 |     <@item|{ foo }|>${name} ${foo}</@item>
   59 | //                            ^?
@@ -203,7 +203,7 @@
   63 | // An attribute the attribute tags do not have
   64 | <menu-tag>
 > 65 |   <@item|{ foo }| bogus=1>${foo}</@item>
-     |                   ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   66 |   <if=flag>
   67 |     <@item|{ foo }| bogus=2>${foo}</@item>
   68 |   </if>
@@ -214,9 +214,7 @@
   65 |   <@item|{ foo }| bogus=1>${foo}</@item>
   66 |   <if=flag>
 > 67 |     <@item|{ foo }| bogus=2>${foo}</@item>
-     |                     ^^^^^ Type '{ item: { bogus: number; content: ({ foo }: { foo: string; }) => Void; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'item' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   68 |   </if>
   69 |   <for|name| of=["a", "b"]>
   70 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
@@ -227,7 +225,7 @@
   68 |   </if>
   69 |   <for|name| of=["a", "b"]>
 > 70 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
-     |                     ^^^^ Type '"tiny"' is not assignable to type '"small" | "large" | undefined'.
+     |                     ^^^^ Type '"tiny"' is not assignable to type '"large" | "small" | undefined'.
   71 |   </for>
   72 | </menu-tag>
   73 | <Menu>
@@ -238,7 +236,7 @@
   72 | </menu-tag>
   73 | <Menu>
 > 74 |   <@item|{ foo }| bogus=1>${foo}</@item>
-     |                   ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   75 |   <if=flag>
   76 |     <@item|{ foo }| bogus=2>${foo}</@item>
   77 |   </if>
@@ -249,9 +247,7 @@
   74 |   <@item|{ foo }| bogus=1>${foo}</@item>
   75 |   <if=flag>
 > 76 |     <@item|{ foo }| bogus=2>${foo}</@item>
-     |                     ^^^^^ Type '{ item: { bogus: number; content: ({ foo }: { foo: string; }) => Void; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'item' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   77 |   </if>
   78 |   <for|name| of=["a", "b"]>
   79 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
@@ -262,7 +258,7 @@
   77 |   </if>
   78 |   <for|name| of=["a", "b"]>
 > 79 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
-     |                     ^^^^ Type '"tiny"' is not assignable to type '"small" | "large" | undefined'.
+     |                     ^^^^ Type '"tiny"' is not assignable to type '"large" | "small" | undefined'.
   80 |   </for>
   81 | </Menu>
   82 | <${Menu}>
@@ -273,7 +269,7 @@
   81 | </Menu>
   82 | <${Menu}>
 > 83 |   <@item|{ foo }| bogus=1>${foo}</@item>
-     |                   ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                   ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   84 |   <if=flag>
   85 |     <@item|{ foo }| bogus=2>${foo}</@item>
   86 |   </if>
@@ -284,9 +280,7 @@
   83 |   <@item|{ foo }| bogus=1>${foo}</@item>
   84 |   <if=flag>
 > 85 |     <@item|{ foo }| bogus=2>${foo}</@item>
-     |                     ^^^^^ Type '{ item: { bogus: number; content: ({ foo }: { foo: string; }) => Void; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input>'.
-  Types of property 'item' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ size?: "small" | "large" | undefined; content: Body<[{ foo: string; }], void>; }>'.
+     |                     ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ size?: "large" | "small" | undefined; content: Body<[{ foo: string; }], void>; }>'.
   86 |   </if>
   87 |   <for|name| of=["a", "b"]>
   88 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
@@ -297,7 +291,7 @@
   86 |   </if>
   87 |   <for|name| of=["a", "b"]>
 > 88 |     <@item|{ foo }| size="tiny">${name} ${foo}</@item>
-     |                     ^^^^ Type '"tiny"' is not assignable to type '"small" | "large" | undefined'.
+     |                     ^^^^ Type '"tiny"' is not assignable to type '"large" | "small" | undefined'.
   89 |   </for>
   90 | </>
   91 |
@@ -308,7 +302,7 @@
   91 |
   92 | // A generic tag's attribute tag
 > 93 | <pick-tag bogus=1>
-     |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string>'.
+     |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string>'.
   94 |   <@option|v| value="a">${v}</@option>
   95 | //                        ^?
   96 | </pick-tag>
@@ -319,7 +313,7 @@
    95 | //                        ^?
    96 | </pick-tag>
 >  97 | <Pick bogus=1>
-      |       ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string>'.
+      |       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string>'.
    98 |   <@option|v| value="a">${v}</@option>
    99 | //                        ^?
   100 | </Pick>
@@ -330,7 +324,7 @@
    99 | //                        ^?
   100 | </Pick>
 > 101 | <${Pick} bogus=1>
-      |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string>'.
+      |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string>'.
   102 |   <@option|v| value="a">${v}</@option>
   103 | //                        ^?
   104 | </>
@@ -341,7 +335,7 @@
   105 |
   106 | // A generic tag's repeated attribute tags, and ones in an if and a for
 > 107 | <pick-tag bogus=1>
-      |           ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
+      |           ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
   108 |   <@option value="a"/>
   109 |   <@option value="b"/>
   110 |   <if=flag>
@@ -352,7 +346,7 @@
   115 |   </for>
   116 | </pick-tag>
 > 117 | <Pick bogus=1>
-      |       ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
+      |       ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
   118 |   <@option value="a"/>
   119 |   <@option value="b"/>
   120 |   <if=flag>
@@ -363,7 +357,7 @@
   125 |   </for>
   126 | </Pick>
 > 127 | <${Pick} bogus=1>
-      |          ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
+      |          ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'Input<string> & AttributeTags<Input<string>>'.
   128 |   <@option value="a"/>
   129 |   <@option value="b"/>
   130 |   <if=flag>
@@ -374,7 +368,7 @@
   136 | </>
   137 | <pick-tag>
 > 138 |   <@option value="a" bogus=1/>
-      |                      ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                      ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   139 |   <if=flag>
   140 |     <@option value="b" bogus=2/>
   141 |   </if>
@@ -385,9 +379,7 @@
   138 |   <@option value="a" bogus=1/>
   139 |   <if=flag>
 > 140 |     <@option value="b" bogus=2/>
-      |                        ^^^^^ Type '{ option: { value: string; bogus: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input<string>>'.
-  Types of property 'option' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                        ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   141 |   </if>
   142 | </pick-tag>
   143 | <Pick>
@@ -398,7 +390,7 @@
   142 | </pick-tag>
   143 | <Pick>
 > 144 |   <@option value="a" bogus=1/>
-      |                      ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                      ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   145 |   <if=flag>
   146 |     <@option value="b" bogus=2/>
   147 |   </if>
@@ -409,9 +401,7 @@
   144 |   <@option value="a" bogus=1/>
   145 |   <if=flag>
 > 146 |     <@option value="b" bogus=2/>
-      |                        ^^^^^ Type '{ option: { value: string; bogus: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input<string>>'.
-  Types of property 'option' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                        ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   147 |   </if>
   148 | </Pick>
   149 | <${Pick}>
@@ -422,7 +412,7 @@
   148 | </Pick>
   149 | <${Pick}>
 > 150 |   <@option value="a" bogus=1/>
-      |                      ^^^^^ Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                      ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   151 |   <if=flag>
   152 |     <@option value="b" bogus=2/>
   153 |   </if>
@@ -433,9 +423,7 @@
   150 |   <@option value="a" bogus=1/>
   151 |   <if=flag>
 > 152 |     <@option value="b" bogus=2/>
-      |                        ^^^^^ Type '{ option: { value: string; bogus: number; [Symbol.iterator]: any; }; }' is not assignable to type 'Partial<Input<string>>'.
-  Types of property 'option' are incompatible.
-    Object literal may only specify known properties, and '"bogus"' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
+      |                        ^^^^^ Object literal may only specify known properties, and 'bogus' does not exist in type 'AttrTag<{ value: string; content?: Body<[string], void> | undefined; }>'.
   153 |   </if>
   154 | </>
   155 |

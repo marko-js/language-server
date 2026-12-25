@@ -4,16 +4,18 @@
 
 Monorepo for the Marko Language Server and related tooling. Four pnpm workspaces under `packages/`:
 
-| Package           | Published as                                | Purpose                                                     |
-| ----------------- | ------------------------------------------- | ----------------------------------------------------------- |
-| `language-tools`  | `@marko/language-tools`                     | Core extraction/analysis of Marko files (leaf dependency)   |
-| `language-server` | `@marko/language-server`                    | LSP implementation; depends on language-tools               |
-| `type-check`      | `@marko/type-check`                         | CLI type-checker (`mtc`); depends on language-tools         |
-| `vscode`          | `marko-vscode` (VS Code extension, private) | VS Code client; depends on language-server + language-tools |
+| Package           | Published as                                | Purpose                                                                                                       |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `language-tools`  | `@marko/language-tools`                     | Core extraction/analysis of Marko files, and the TypeScript 7 content mapper for `.marko` (leaf dependency)   |
+| `language-server` | `@marko/language-server`                    | LSP implementation of Marko's own features; depends on language-tools                                         |
+| `type-check`      | `@marko/type-check`                         | `mtc`: runs `tsc --build`, then writes type stripped templates; depends on language-tools                     |
+| `vscode`          | `marko-vscode` (VS Code extension, private) | VS Code client; registers `.marko` with TypeScript 7's extension; depends on language-server + language-tools |
 
 ## Scope
 
-The language server answers questions about `.marko` files, using TypeScript's analysis of the script inside them. Features for plain `.ts`/`.js` files belong to tsserver and the TS plugin.
+TypeScript 7.1 reads `.marko` files itself through the content mapper in `language-tools` (`src/content-mapper/`), named in a project's tsconfig `contentMappers`: `tsc --runExternalCode` type checks templates and TypeScript's own language server provides TypeScript features in them. The script extractor writes TypeScript's span map as it generates the code (`src/util/span-map-writer.ts`); how TypeScript reads a span map decides what an editor shows, so mapping changes are verified through TypeScript (see Test).
+
+The Marko language server answers questions about Marko itself: tags, attributes, formatting, compiler diagnostics, and the HTML and CSS in templates. It does not embed TypeScript.
 
 ## Build
 
@@ -32,13 +34,13 @@ Commands:
 - `pnpm run build:dev` -- builds only the vscode extension (inlines language-tools from source, self-contained for dev)
 - `pnpm exec tsc -b --force` -- the full type check: `tsc -b` decides a project is up to date from its own sources, so after changing dependencies (whose typings it does not watch) force it, as CI's clean build does
 
-The vscode build is the most complex: it bundles 4 entry points (including tests), copies TypeScript `lib.*.d.ts` files into `dist/`, drops the prettier plugins it does not use, and minifies in production. jsdom's sync-XHR worker, which cannot be bundled, is removed by `patches/jsdom@*.patch` (pnpm `patchedDependencies`).
+The vscode build is the most complex: it bundles 4 entry points (the client, the server, the content mapper it contributes for templates outside a configured project, and tests), copies `marko.internal.d.ts` and Marko's runtime types into `dist/`, drops the prettier plugins it does not use, and minifies in production. jsdom's sync-XHR worker, which cannot be bundled, is removed by `patches/jsdom@*.patch` (pnpm `patchedDependencies`).
+
+TypeScript 7 is the `typescript-7` alias: the root's `tsc` (so `tsc -b` in `pnpm run build`), what the tests run, and the `typescript-7/vscode` and `typescript-7/sync` types. TypeScript 6 (`typescript`) is what typescript-eslint needs (its peer range stops below 6.1) and what `internal-types.test.ts` checks `marko.internal.d.ts` with.
 
 ## Test
 
 **Build is always required before testing.** `pnpm test` at root runs `pnpm run build && pnpm -r --if-present run test`.
-
-Only two packages have tests:
 
 ### language-server (mocha + mocha-snap)
 
@@ -55,6 +57,8 @@ pnpm run test:server
 
 - Fixture-based: directories under `src/__tests__/fixtures/` contain `.marko` files
 - `^?` markers in `.marko` files define hover-test positions
+- Each fixture snapshot combines this server's results with TypeScript 7's language server (`tsc --lsp`, driven by `src/__tests__/util/ts-server.ts`) reading the fixture through the content mapper, as an editor would; `fixtures/tsconfig.json` names the mapper. Language-tools must be built first, since TypeScript runs its `dist/content-mapper.js`
+- The script output snapshot (`index.ts`/`index.js`) is the mapper's output for the template
 - Snapshots stored as individual files in `__snapshots__/` dirs (not a single snapshot file)
 - `--update` flag overwrites snapshots instead of comparing
 - `.mocharc.json` requires `tsx` and `mocha-snap`; timeout is 10s
@@ -70,16 +74,25 @@ pnpm --filter marko-vscode run test
 - Uses `snap.inline()` for inline snapshot assertions
 - The build runs automatically before tests (`test.mts` imports `build.mts`)
 
-### language-tools (bench only)
+### type-check (mocha + mocha-snap)
 
 ```sh
+pnpm --filter @marko/type-check run test
+```
+
+- Builds each project under `src/__tests__/fixtures/` with `mtc` (TypeScript 7) and snapshots what it emits, then type checks a project consuming the output as a published package
+
+### language-tools
+
+```sh
+pnpm --filter @marko/language-tools run test
 pnpm --filter @marko/language-tools run bench   # BENCH=1 mocha ...
 ```
 
 ## Lint and format
 
-`pnpm run lint` runs build first, then: eslint -> prettier (check).
-`pnpm run format` runs build first, then: eslint --fix -> prettier --write.
+`pnpm run lint` runs eslint -> prettier (check).
+`pnpm run format` runs eslint --fix -> prettier --write.
 
 Key lint rules:
 
@@ -92,9 +105,9 @@ Pre-commit hook (husky + lint-staged): runs `eslint --fix` + `prettier --write` 
 
 GitHub Actions on `main` push and PRs:
 
-- **lint** job: `pnpm install --frozen-lockfile && pnpm run lint`
+- **build** job: `pnpm install --frozen-lockfile`, then `pnpm run build` and `pnpm run lint`
 - **test** job: `pnpm install --frozen-lockfile && xvfb-run -a pnpm test` (Node 22 + 24 matrix)
-- **release** job: changesets-based, publishes to npm + VS Code marketplace + Open VSX
+- **release** job: changesets-based, publishes to npm + VS Code marketplace (Open VSX is on hold, see `packages/vscode/release.mts`)
 
 Note: CI tests run under `xvfb-run` because vscode tests need a display server.
 
@@ -103,7 +116,7 @@ Note: CI tests run under `xvfb-run` because vscode tests need a display server.
 Uses `@changesets/cli` for versioning and releases:
 
 - `pnpm run change` -- add a changeset
-- `pnpm run version` -- apply changesets and update lockfile
+- `pnpm run @ci:version` -- apply changesets and update lockfile (CI does this in the release PR)
 - Base branch: `main`
 
 ## Conventions

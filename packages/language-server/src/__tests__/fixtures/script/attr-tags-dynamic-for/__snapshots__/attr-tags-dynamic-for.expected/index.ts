@@ -178,7 +178,9 @@ export default Marko._.template((input: Input) => {
                           });
                         return () => {
                           return new (class MarkoReturn<Return = void> {
-                            readonly [Marko._.scope] = { hoistedFromForOf };
+                            readonly [Marko._.scope] = {
+                              hoistedFromForOf: hoistedFromForOf,
+                            };
                             declare return: Return;
                             constructor(_?: Return) {}
                           })();
@@ -270,7 +272,9 @@ export default Marko._.template((input: Input) => {
                               });
                             return () => {
                               return new (class MarkoReturn<Return = void> {
-                                readonly [Marko._.scope] = { hoistedFromForIn };
+                                readonly [Marko._.scope] = {
+                                  hoistedFromForIn: hoistedFromForIn,
+                                };
                                 declare return: Return;
                                 constructor(_?: Return) {}
                               })();
@@ -416,7 +420,9 @@ export default Marko._.template((input: Input) => {
                               });
                             return () => {
                               return new (class MarkoReturn<Return = void> {
-                                readonly [Marko._.scope] = { hoistedFromForTo };
+                                readonly [Marko._.scope] = {
+                                  hoistedFromForTo: hoistedFromForTo,
+                                };
                                 declare return: Return;
                                 constructor(_?: Return) {}
                               })();

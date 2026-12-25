@@ -13,6 +13,7 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void count;
     const __marko_internal_tag_2 = Marko._.interpolated`foo`;
     Marko._.attrTagNames(__marko_internal_tag_2, (input) => {
       input["@nested"];

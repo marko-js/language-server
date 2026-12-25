@@ -1,4 +1,4 @@
-const count = 1;
+   const count = 1;
 export interface Input {}
 export type Component = Marko.Component<Input>;
 export default Marko._.template((input: Input) => {

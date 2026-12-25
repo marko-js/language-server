@@ -625,7 +625,7 @@ class Builder {
           break;
       }
 
-      // This name includes the full ancestry of the attribute tag and can be used in `TaglibLookup.getTag`.
+      // This name includes the full ancestry of the attribute tag and can be used in `Lookup.get`.
       tag.nameText = nameText;
     }
 

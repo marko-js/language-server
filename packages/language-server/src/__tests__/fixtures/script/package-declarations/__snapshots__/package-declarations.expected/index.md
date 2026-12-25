@@ -66,3 +66,48 @@
   15 | <Legacy count=1/>
 ```
 
+### Ln 1, Col 22
+```marko
+> 1 | import Greeting from "pkg/greeting.marko";
+    |                      ^^^^^^^^^^^^^^^^^^^^ Could not find a declaration file for module 'pkg/greeting.marko'. '<fixture>/node_modules/pkg/greeting.marko' implicitly has an 'any' type.
+  There are types at '<fixture>/node_modules/pkg/greeting.marko', but this result could not be resolved when respecting package.json "exports". The 'pkg' library may need to update its package.json or typings.
+  2 | import Legacy from "pkg/legacy.marko";
+  3 | import List from "pkg/list.marko";
+  4 | import Panel from "pkg/panel.marko";
+```
+
+### Ln 2, Col 20
+```marko
+  1 | import Greeting from "pkg/greeting.marko";
+> 2 | import Legacy from "pkg/legacy.marko";
+    |                    ^^^^^^^^^^^^^^^^^^ Could not find a declaration file for module 'pkg/legacy.marko'. '<fixture>/node_modules/pkg/legacy.marko' implicitly has an 'any' type.
+  There are types at '<fixture>/node_modules/pkg/legacy.marko', but this result could not be resolved when respecting package.json "exports". The 'pkg' library may need to update its package.json or typings.
+  3 | import List from "pkg/list.marko";
+  4 | import Panel from "pkg/panel.marko";
+  5 | import OwnTyped from "./components/own-typed.marko";
+```
+
+### Ln 3, Col 18
+```marko
+  1 | import Greeting from "pkg/greeting.marko";
+  2 | import Legacy from "pkg/legacy.marko";
+> 3 | import List from "pkg/list.marko";
+    |                  ^^^^^^^^^^^^^^^^ Could not find a declaration file for module 'pkg/list.marko'. '<fixture>/node_modules/pkg/list.marko' implicitly has an 'any' type.
+  There are types at '<fixture>/node_modules/pkg/list.marko', but this result could not be resolved when respecting package.json "exports". The 'pkg' library may need to update its package.json or typings.
+  4 | import Panel from "pkg/panel.marko";
+  5 | import OwnTyped from "./components/own-typed.marko";
+  6 | import OwnEmitted from "./components/own-emitted.marko";
+```
+
+### Ln 4, Col 19
+```marko
+  2 | import Legacy from "pkg/legacy.marko";
+  3 | import List from "pkg/list.marko";
+> 4 | import Panel from "pkg/panel.marko";
+    |                   ^^^^^^^^^^^^^^^^^ Could not find a declaration file for module 'pkg/panel.marko'. '<fixture>/node_modules/pkg/panel.marko' implicitly has an 'any' type.
+  There are types at '<fixture>/node_modules/pkg/panel.marko', but this result could not be resolved when respecting package.json "exports". The 'pkg' library may need to update its package.json or typings.
+  5 | import OwnTyped from "./components/own-typed.marko";
+  6 | import OwnEmitted from "./components/own-emitted.marko";
+  7 |
+```
+

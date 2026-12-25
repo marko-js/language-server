@@ -14,6 +14,7 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void string;
     __marko_internal_module_2().default._({
       //  ^?
       [Marko._.contentFor(__marko_internal_module_2)]: (val) => {
@@ -45,7 +46,7 @@ export default Marko._.template((input: Input) => {
             id: inputId,
           });
           return new (class MarkoReturn<Return = void> {
-            readonly [Marko._.scope] = { inputId };
+            readonly [Marko._.scope] = { inputId: inputId };
             declare return: Return;
             constructor(_?: Return) {}
           })();

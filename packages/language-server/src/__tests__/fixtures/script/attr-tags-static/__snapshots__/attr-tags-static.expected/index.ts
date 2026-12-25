@@ -32,7 +32,9 @@ export default Marko._.template((input: Input) => {
             });
           return () => {
             return new (class MarkoReturn<Return = void> {
-              readonly [Marko._.scope] = { hoistedFromStaticMember };
+              readonly [Marko._.scope] = {
+                hoistedFromStaticMember: hoistedFromStaticMember,
+              };
               declare return: Return;
               constructor(_?: Return) {}
             })();

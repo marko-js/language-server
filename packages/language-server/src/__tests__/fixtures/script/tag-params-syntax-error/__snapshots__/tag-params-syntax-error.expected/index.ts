@@ -1,4 +1,4 @@
-export interface Input {}
+  export interface Input {}
 export type Component = Marko.Component<Input>;
 export default Marko._.template((input: Input) => {
   const component = Marko._.any as Component;

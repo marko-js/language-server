@@ -13,6 +13,9 @@ export default Marko._.template((input: Input) => {
       "value",
       __marko_internal_rendered_1,
     );
+    void count;
+    void count;
+    void count;
     Marko._.renderNativeTag("button")({
       async onClick() {
         __marko_internal_change__count.count = await Promise.resolve(1);

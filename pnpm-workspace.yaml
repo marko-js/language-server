@@ -1,8 +1,9 @@
 packages:
   - packages/*
-  # A language-server fixture of templates on Marko 6, which the repo's own
-  # `marko` (5) does not type.
+  # Fixtures on Marko 6, which the repo's own `marko` (5) does not type or
+  # compile: a language-server fixture of templates, and a project mtc builds.
   - packages/language-server/src/__tests__/fixtures/script/template-consumers-marko-6
+  - packages/type-check/src/__tests__/fixtures/marko-6
 
 allowBuilds:
   "@vscode/vsce-sign": true
@@ -20,4 +21,4 @@ publicHoistPattern:
 minimumReleaseAge: 0
 
 patchedDependencies:
-  jsdom@31.0.0: patches/jsdom@31.0.0.patch
+  jsdom@31.3.0: patches/jsdom@31.3.0.patch

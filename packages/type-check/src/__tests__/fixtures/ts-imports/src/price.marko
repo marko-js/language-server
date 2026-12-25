@@ -1,0 +1,8 @@
+import { format } from "./format.ts";
+import { round } from "./round";
+export interface Input {
+  value: number;
+}
+static const unit: string = "USD";
+
+<span>${format(round(input.value))} ${unit}</span>

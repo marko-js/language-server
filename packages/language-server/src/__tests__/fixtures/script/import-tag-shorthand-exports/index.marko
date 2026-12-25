@@ -1,0 +1,11 @@
+export { extra as other } from "<baz>";
+export * from "<baz>";
+export type { Input as BazInput } from "<baz>";
+import type { BazInput } from "./index.marko";
+import Baz from /* a */ "<baz>";
+
+static const text = 'from "<baz>"';
+static const attrs: BazInput = { n: "wrong" };
+
+<baz n=attrs.n/>${text}
+<Baz n="wrong"/>

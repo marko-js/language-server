@@ -183,13 +183,13 @@ declare global {
 
       export function mergeClasses<T>(...values: NoInfer<T>[]): T;
 
-      export function state<Component>(
-        component: Component,
-      ): Component extends {
-        state: infer State extends object;
-      }
-        ? State
-        : never;
+      export function state<Component>(component: Component): 0 extends 1 &
+        Component
+        ? any
+        : Component extends { state: infer State }
+          ? // Without the `undefined` a JavaScript class's has before `onCreate`.
+            Extract<State, object>
+          : never;
 
       export type ReturnWithScope<Input, Return> = ReturnAndScope<
         Scopes<Input>,

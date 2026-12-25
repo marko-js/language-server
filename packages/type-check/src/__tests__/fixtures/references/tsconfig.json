@@ -1,0 +1,5 @@
+{
+  // A solution, building the projects it references.
+  "files": [],
+  "references": [{ "path": "./a" }, { "path": "./b/tsconfig.json" }]
+}

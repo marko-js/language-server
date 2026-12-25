@@ -1,0 +1,7 @@
+---
+"@marko/language-server": major
+---
+
+TypeScript features in templates now come from TypeScript 7's own language server, reading `.marko` files through the `@marko/language-tools` content mapper. This server no longer embeds a TypeScript language service: it provides Marko's own features (tags, attributes, formatting, compiler diagnostics, and the HTML and CSS in templates), and an editor runs `tsc --lsp --stdio` (initialized with `{ "runExternalCode": true }`) alongside it. The `typescript` dependency and the browser build's `ScriptPlugin`, `setSystem` and `documents.projectVersion` exports are removed. "Show Extracted Script Output" shows what the content mapper generates for a template, with default compiler options.
+
+A syntax error in a template's script is reported by both servers. A client that asks one server alone for renames and document highlights (eg Zed) passes the new `typescript` initialization option (`true` when TypeScript serves every template, or `"configured"` when it serves those of projects naming the content mapper) with `leaveToTypeScript: ["rename", "documentHighlight"]`, so this server, which answers them only in the CSS of templates, stops offering them and the client asks TypeScript. When templates are added or removed, the server touches `node_modules/.cache/marko/templates-changed`, which the content mapper has TypeScript watch, so the tags other templates see are refreshed.
