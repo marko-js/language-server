@@ -1,6 +1,6 @@
 {
   "name": "@marko/type-check",
-  "version": "3.4.2",
+  "version": "4.0.0",
   "description": "Builds Marko projects with TypeScript 7 and ships their templates type stripped",
   "keywords": [
     "type-check",
@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@marko/compiler": "^5.48.0",
-    "@marko/language-tools": "^3.0.2"
+    "@marko/language-tools": "^4.0.0"
   },
   "devDependencies": {
     "tsrs": "7.1.0",

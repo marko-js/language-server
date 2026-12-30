@@ -1,5 +1,54 @@
 # @marko/language-tools
 
+## 4.0.0
+
+### Major Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Add a TypeScript 7.1 content mapper for `.marko` files. Naming it in a tsconfig's `contentMappers` (`{ "package": "@marko/language-tools", "extensions": [".marko"] }`) makes `tsc --runExternalCode` type check templates and, with `declaration` on, emit their declarations (`x.d.marko.ts`), lets `.ts` files import templates with their types, and gives TypeScript's own language server hover, completion, definitions, references, rename and diagnostics inside templates. It replaces `@marko/ts-plugin`: remove that from a tsconfig's `compilerOptions.plugins` and add the mapper.
+
+  The generated code whose problems are not the user's (eg a change handler's parameter) is marked with the mapper's diagnostic directives rather than `// @ts-ignore` comments, so tools that lint mapped files (eg `tsrs-lint`) leave it out too.
+
+  A tag named in an import or export statement (`from "<my-tag>"`) or in an `import("<tag>")` type (eg `Marko.Return<(typeof import("<my-tag>"))["default"]>`) resolves to its template, as before. That is for templates only: a `.ts` file imports the template by its path.
+
+  Renaming a tag variable, or finding its references, includes where it is assigned, and a shorthand assignment to one (`({ x } = y)`) type checks instead of being reported as a syntax error.
+
+  Attribute names are checked as identifiers, so TypeScript suggests the right name for a misspelled one, completes one with a method (`onClick() {}`) and renames it. A rename or search from any selector of a class that `<style/styles>` or a CSS module exports reaches all the others, and the places it is used. A name written with an escape (`.icon\:add`) is not typed.
+
+  A class component in a JavaScript file (`component.js`) is typed with `allowJs` or by a `component.d.ts`. Otherwise it is `any`, which TypeScript reports once, at the template's start, under `noImplicitAny`.
+
+  CSS modules are typed when a project lists `.module.css` (or `.module.scss`, `.module.less`) among the mapper's extensions. `@marko/run`'s `.marko-run/routes.d.ts` is no longer added for you: include it in the tsconfig. A package's template with a declaration beside it (`x.d.marko.ts`, or a legacy `x.d.marko`), one in `node_modules`, in the project's output or one its tsconfig does not include (or excludes), is typed by that declaration; a project's own templates are checked from their source, unless a legacy `x.d.marko` is written beside one.
+
+  Breaking API changes:
+
+  - `extractScript` returns the script with TypeScript 7's span map and diagnostic directives (`{ text, mappings, directives }`) instead of an `Extracted`, and takes a compiler `project` and an `interop` flag in place of `ts`, `lookup` and `translator`.
+  - `Processors`, `extractCSSModule`, `ExtractCSSModuleOptions`, `writeStyleModuleType`, `Extracted.generatedOffsetsAt`, `Extracted.sourceRangesAt`, `Extracted.hoverOffsetAt`, `Extracted.hoverLocationAt` and `ExtractScriptOptions.runtimeTypesCode` are removed.
+  - `Project.getTagLookup` returns the compiler's `Lookup`, which `extractStyle` takes as its `lookup`.
+  - `Project.getCompiler` is replaced by `Project.getCoreCompiler`.
+  - `Project.getTypeLibs` and `Project.setDefaultTypePaths` are replaced by `Project.getRuntimeTypes`, `Project.resolveTypesFile`, `Project.setInternalTypesFile` and `Project.setDefaultMarkoTypesFile`, and `Project.getScriptLang` takes only a file name and the default. `Project.setDefaultCompilerMeta` takes a translator, and the compiler's core entry where templates are analyzed, instead of a compiler and its config.
+
+  The mapper uses `@marko/compiler/project` for tag discovery and the matching compiler’s lightweight parser and visitor keys for script extraction. The mapper watches linked definitions and refreshes its project after an install, including when the lockfile changed before the packages were installed.
+
+  Use Marko 5.44 or later in the 5.x series, or Marko 6.6 or later in the 6.x series. If you depend on `@marko/compiler` directly, upgrade it to 5.46 or later at the same time. The VS Code extension supplies its bundled runtime for standalone files without Marko.
+
+### Minor Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Compiler diagnostics, quick fixes and the compiled output preview now come from `@marko/compiler/core` (`analyze`, `migrate` and `compile`), and tags from the compiler's `Project` lookups. Diagnostics include what analysis finds (eg a tag with no entry point, or a tag variable on a tag that returns nothing), not only what parsing and migrating do. A problem in a template the open one uses is reported at the top of the open one, with a link to where it is. Changes on disk are reported to the compiler by path, so it keeps what they leave unchanged; a lockfile changing (Bun's too, now) still starts over. A project whose compiler is older than these entries gets one diagnostic saying to update `marko` and `@marko/compiler`.
+
+  `@marko/language-tools` adds `Project.getCoreCompiler` and `Project.invalidate`.
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Type more of what Marko allows in a template, and report more of what it does not:
+
+  - What a dynamic tag names is checked where it may not be given: `<${input.content}(a, b)/>` with an optional `content`, `<${input.show && Child} size=1/>`. Content in such a tag may be a fallback for when it is not given, so it is not reported where the tag takes none.
+  - A tag that takes a type parameter's value can be given one, spread or as an argument (`<${input.item}(item)/>` or `<${input.row} ...item index=1/>` in a template with an `Input<T>`).
+  - A `<define>`'s arguments and attributes are checked in projects with Marko 5's types too, and its content and attribute tags go in what follows its arguments.
+  - A function hoisted from below, or from inside another tag, can have parameters. (Any other hoisted value is still `never`: Marko only hoists functions.)
+  - Assigning a variable of a pattern (`<const/{ value }=input>`) is checked against the change handler beside it (`valueChange`).
+  - In the Tags API an attribute's name keeps a `:` that is not a bound attribute's modifier (`xml:space`, `foo:bar`).
+
+  `// @ts-ignore` and `// @ts-expect-error` work above a tag, for its opening tag (but not for a `key` in the Class API).
+
+  TypeScript completes a tag's attributes before anything is typed (`<my-tag |/>`).
+
 ## 3.0.3
 
 ### Patch Changes

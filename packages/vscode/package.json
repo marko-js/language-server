@@ -1,7 +1,7 @@
 {
   "name": "marko-vscode",
   "displayName": "Marko VSCode",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Marko Syntax Highlighting, Pretty-printing, TypeScript, IntelliSense, and more",
   "categories": [
@@ -124,7 +124,7 @@
     "workspaceContains:**/*.marko"
   ],
   "devDependencies": {
-    "@marko/language-server": "^3.7.2",
+    "@marko/language-server": "^4.0.0",
     "@types/vscode": "~1.116.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
