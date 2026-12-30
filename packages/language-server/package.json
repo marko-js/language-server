@@ -1,6 +1,6 @@
 {
   "name": "@marko/language-server",
-  "version": "3.7.2",
+  "version": "4.0.0",
   "description": "Marko Language Server",
   "keywords": [
     "autocomplete",
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@marko/compiler": "^5.48.0",
-    "@marko/language-tools": "^3.0.2",
+    "@marko/language-tools": "^4.0.0",
     "axe-core": "^4.14.1",
     "htmljs-parser": "^5.23.0",
     "jsdom": "^31.3.0",

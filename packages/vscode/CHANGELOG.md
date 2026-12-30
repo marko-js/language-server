@@ -1,5 +1,17 @@
 # Change Log
 
+## 4.0.0
+
+### Major Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - TypeScript features in templates come from the TypeScript 7 extension with `js/ts.experimental.useTsgo` enabled. Where it is not installed, Marko offers to install it. Marko registers `.marko` with it, so a project naming the `@marko/language-tools` content mapper in its tsconfig is found when a template opens, and contributes a bundled mapper (with Marko's types) for templates outside such a project. The TypeScript server plugin is removed; a project listing `@marko/ts-plugin` in its tsconfig's `compilerOptions.plugins` should name the content mapper in `contentMappers` instead.
+
+  Open VSX stays on version 3 for now, since the TypeScript 7 extension is not published there.
+
+### Minor Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Completing an attribute whose name is not an identifier (eg `aria-label`) inserts it without TypeScript's quotes.
+
 ## 3.5.0
 
 ### Minor Changes

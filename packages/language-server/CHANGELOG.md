@@ -1,5 +1,31 @@
 # Change Log
 
+## 4.0.0
+
+### Major Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - TypeScript features in templates now come from TypeScript 7's own language server, reading `.marko` files through the `@marko/language-tools` content mapper. This server no longer embeds a TypeScript language service: it provides Marko's own features (tags, attributes, formatting, compiler diagnostics, and the HTML and CSS in templates), and an editor runs `tsc --lsp --stdio` (initialized with `{ "runExternalCode": true }`) alongside it. The `typescript` dependency and the browser build's `ScriptPlugin`, `setSystem`, `documents.projectVersion` and `workspace.getConfig` exports are removed. "Show Extracted Script Output" shows what the content mapper generates for a template, with default compiler options.
+
+  A syntax error in a template's script is reported by both servers. A client that asks one server alone for renames and document highlights (eg Zed) passes the new `typescript` initialization option (`true` when TypeScript serves every template, or `"configured"` when it serves those of projects naming the content mapper) with `leaveToTypeScript: ["rename", "documentHighlight"]`, so this server, which answers them only in the CSS of templates, stops offering them and the client asks TypeScript. When templates are added or removed, the server touches `node_modules/.cache/marko/templates-changed`, which the content mapper has TypeScript watch, so the tags other templates see are refreshed.
+
+### Minor Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Compiler diagnostics, quick fixes and the compiled output preview now come from `@marko/compiler/core` (`analyze`, `migrate` and `compile`), and tags from the compiler's `Project` lookups. Diagnostics include what analysis finds (eg a tag with no entry point, or a tag variable on a tag that returns nothing), not only what parsing and migrating do. A problem in a template the open one uses is reported at the top of the open one, with a link to where it is. Changes on disk are reported to the compiler by path, so it keeps what they leave unchanged; a lockfile changing (Bun's too, now) still starts over. A project whose compiler is older than these entries gets one diagnostic saying to update `marko` and `@marko/compiler`.
+
+  `@marko/language-tools` adds `Project.getCoreCompiler` and `Project.invalidate`.
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Tags are completed right after a `<`. A document's outline is nested, and names a tag by its tag variable (`count` for `<let/count=0>`). Accessibility problems have the rule as their `code`, with a link to its documentation, and `axe-core` as their `source` (it was `axe-core(rule)`). A request for a document that is neither open nor on disk (eg one deleted since) is answered with `null` or an empty list, not an error.
+
+### Patch Changes
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - A document's accessibility problems are found again only when its text changes. They were looked for in every open document after any edit or change on disk, which took about 8ms a document and held up other requests meanwhile.
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Name an attribute tag in a document's outline as it is written (`@prefix-icon`), not by the last letter of its name.
+
+- [#682](https://github.com/marko-js/language-server/pull/682) [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Read a file from disk again once it is closed with edits that were never saved, instead of keeping the discarded text for the files that import it.
+- Updated dependencies [[`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b), [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b), [`3c95097`](https://github.com/marko-js/language-server/commit/3c95097ee3294fd5a3a677afed7a7e74e901ed9b)]:
+  - @marko/language-tools@4.0.0
+
 ## 3.7.2
 
 ### Patch Changes
