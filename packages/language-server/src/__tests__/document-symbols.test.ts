@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "path";
 import {
   CancellationToken,
-  type DocumentSymbol,
+  DocumentSymbol,
   SymbolKind,
 } from "vscode-languageserver";
 import { URI } from "vscode-uri";
@@ -98,6 +98,31 @@ describe("a document's outline", () => {
         ),
         [["field", ["@prefix-icon", ["@label"]]]],
       );
+    } finally {
+      documents.doClose({ textDocument: { uri } });
+    }
+  });
+
+  it("ends a tag that is not closed yet with the document", async () => {
+    const uri = URI.file(
+      path.join(__dirname, "fixtures", "script", "__unclosed.marko"),
+    ).toString();
+    const text = "<div>\n  <p";
+    documents.doOpen({
+      textDocument: { uri, languageId: "marko", version: 1, text },
+    });
+    const doc = documents.get(uri)!;
+    try {
+      const [div] = (await MarkoLanguageService.findDocumentSymbols(
+        doc,
+        { textDocument: { uri } },
+        CancellationToken.None,
+      )) as DocumentSymbol[];
+      for (const symbol of [div, div.children![0]]) {
+        // What VS Code checks: it fails on a symbol that is not one.
+        assert.ok(DocumentSymbol.is(symbol));
+        assert.equal(doc.offsetAt(symbol.range.end), text.length);
+      }
     } finally {
       documents.doClose({ textDocument: { uri } });
     }
