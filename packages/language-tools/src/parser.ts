@@ -7,7 +7,8 @@ const styleBlockReg = /((?:\.[^\s\\/:*?"<>|({]+)*)\s*\{/y;
 
 export type Repeated<T> = [T, ...T[]] | [...T[], T] | [T, ...T[], T];
 export type Repeatable<T> = undefined | Repeated<T>;
-export const UNFINISHED = Number.MAX_SAFE_INTEGER;
+/** The end of a tag not closed yet: the last position that an editor accepts. */
+export const UNFINISHED = 2 ** 31 - 1;
 
 export {
   getLines,
