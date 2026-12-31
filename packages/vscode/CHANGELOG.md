@@ -1,5 +1,11 @@
 # Change Log
 
+## 4.0.1
+
+### Patch Changes
+
+- [#685](https://github.com/marko-js/language-server/pull/685) [`4f58c95`](https://github.com/marko-js/language-server/commit/4f58c95c0bb18e3a187b0f803051ac9569217a69) Thanks [@DylanPiercey](https://github.com/DylanPiercey)! - Fix a `Cannot read properties of undefined (reading 'range')` error in VS Code, and a missing outline, while a tag is not closed yet.
+
 ## 4.0.0
 
 ### Major Changes
