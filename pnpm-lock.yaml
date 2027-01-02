@@ -225,8 +225,8 @@ importers:
         specifier: ^17.7.1
         version: 17.7.1
       marko:
-        specifier: ^5.44.2
-        version: 5.44.2
+        specifier: ^5.44.5
+        version: 5.44.5
       mocha:
         specifier: ^12.0.3
         version: 12.0.3
@@ -256,7 +256,7 @@ importers:
     dependencies:
       '@marko/compiler':
         specifier: ^5.48.0
-        version: 5.48.0
+        version: 5.49.1
       '@marko/language-tools':
         specifier: ^4.0.1
         version: link:../language-tools
@@ -271,7 +271,7 @@ importers:
         version: 31.3.0(patch_hash=a946b298ccd2d54ae8ea0c2af0d96b428cd3d6231c7d9ff50b1260200c3e3a1f)
       marko:
         specifier: ^5.44.2
-        version: 5.44.2
+        version: 5.44.5
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
@@ -302,13 +302,13 @@ importers:
     dependencies:
       marko:
         specifier: ^6.6.2
-        version: 6.6.2
+        version: 6.7.0
 
   packages/language-tools:
     dependencies:
       '@marko/compiler':
         specifier: ^5.48.0
-        version: 5.48.0
+        version: 5.49.1
       htmljs-parser:
         specifier: ^5.23.0
         version: 5.23.0
@@ -320,8 +320,8 @@ importers:
         specifier: ^7.27.0
         version: 7.27.0
       marko:
-        specifier: ^5.44.2
-        version: 5.44.2
+        specifier: ^5.44.5
+        version: 5.44.5
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -330,7 +330,7 @@ importers:
     dependencies:
       '@marko/compiler':
         specifier: ^5.48.0
-        version: 5.48.0
+        version: 5.49.1
       '@marko/language-tools':
         specifier: ^4.0.0
         version: link:../language-tools
@@ -346,7 +346,7 @@ importers:
     dependencies:
       marko:
         specifier: ^6.6.2
-        version: 6.6.2
+        version: 6.7.0
 
   packages/vscode:
     devDependencies:
@@ -890,12 +890,12 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
-  '@marko/compiler@5.48.0':
-    resolution: {integrity: sha512-DUGfqCbUh1O7I8MGDE9mRVVJy5uR//64S2qyxuAKTSIwCoC0Maj8fZQDNtxRHkDnfyGDtMJN/wzua1YHP7J9rw==}
+  '@marko/compiler@5.49.1':
+    resolution: {integrity: sha512-LmNhnt5MXjlXLcvYZZ5CDjk6jVcBxHNwi41YsGjzDhBEJnVT02AK+bNKpdzJlgBknBjja7EKU/KV2hGTryHQLQ==}
     engines: {node: '>=22.12.0'}
 
-  '@marko/runtime-tags@6.6.2':
-    resolution: {integrity: sha512-O2sK+JHsypBhNpYO+NQ7fDM43SN+xa5y9H7RSCQhe0C/5D3vjR8uuZDCk6GOjClu9pjMopAI7pDhk92AJmvJdw==}
+  '@marko/runtime-tags@6.7.0':
+    resolution: {integrity: sha512-uvOJ9mEfJ4JHEbWOy3K2sho9p3Rga2sycEMqgPsbwmm9tKHK3SsAIZxX0Y0PmNhFjJ1pMEwFc79nawf3sPwsuQ==}
     engines: {node: '>=22.12.0'}
 
   '@napi-rs/keyring-darwin-arm64@1.3.0':
@@ -2161,13 +2161,13 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
-  marko@5.44.2:
-    resolution: {integrity: sha512-VdWY2vF7xV8HY3o0/Z7FKf/UXvy626t6Dc4dH5QhDFkmN89Xpb3zH6g0Z8AE+SzW43EVZoNPmUop9xrYbk2SRg==}
+  marko@5.44.5:
+    resolution: {integrity: sha512-Alul8qAfpryQB3v2tHypZNBwvU/ZPYsMTEO7JJEEsiX80JZtg6vKVfoF9OSWwHX3u+x6gve1RZFGc7igfzvWbQ==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
-  marko@6.6.2:
-    resolution: {integrity: sha512-+uDnaq9hYSNdK6nktWEGzycWD0RUKL01/Sb2gv5827rhoPSn2FQYfebxknL9Yg75j+z/v1gunATJaImIVObT+A==}
+  marko@6.7.0:
+    resolution: {integrity: sha512-O3bKlMnyBzo54uWDyYlSm57Bpm1EZ4RvgwULGwbPi1pondloMESs6COym5hd7TSFzSVXWuc3910u4YcqCoiJBg==}
     engines: {node: '>=22.12.0'}
 
   math-intrinsics@1.1.0:
@@ -2375,8 +2375,9 @@ packages:
   relative-import-path@1.0.1:
     resolution: {integrity: sha512-mLABwLdOB694B3BW3bNlLOJsWCDhFRBn4BW+gkhILZXJFaymkQWDZom+3qOGYFpbN9K8eeQx8lsy2N+SX/qncQ==}
 
-  resolve-sync@1.3.0:
-    resolution: {integrity: sha512-ya+kf0m+C4k12q4vo2D5hxob3nSFMkKJb8BZh7RU9KME3iLLcX0BCPnFt3neduTlZqUiJtsG1vThsKw9EE7z3w==}
+  resolve-sync@2.0.0:
+    resolution: {integrity: sha512-Yjz28y8Lg+OEvsTxOuktyTQxH+evgVMlxVFRlgoQgmmjmlOXcz+cFCHH4WbheftiPCdH8vO0DHQ5ihgltvbJMg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   resolve.exports@2.0.4:
     resolution: {integrity: sha512-zepuGL0ulf+nt+XaFrlKeaiTJeyPFPLLY62+ncq1/VTHBdt3HsfXOH60priZ6tnXQozdGcDeIF5JVTanvIcYWQ==}
@@ -3262,18 +3263,18 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
 
-  '@marko/compiler@5.48.0':
+  '@marko/compiler@5.49.1':
     dependencies:
       htmljs-parser: 5.23.0
       jsesc: 3.1.0
       kleur: 4.1.5
       magic-string: 1.5.2
-      resolve-sync: 1.3.0
+      resolve-sync: 2.0.0
       resolve.exports: 2.0.4
 
-  '@marko/runtime-tags@6.6.2':
+  '@marko/runtime-tags@6.7.0':
     dependencies:
-      '@marko/compiler': 5.48.0
+      '@marko/compiler': 5.49.1
       csstype: 3.2.4
       fastest-levenshtein: 1.0.16
       magic-string: 1.5.2
@@ -4449,10 +4450,10 @@ snapshots:
 
   marked@18.2.0: {}
 
-  marko@5.44.2:
+  marko@5.44.5:
     dependencies:
-      '@marko/compiler': 5.48.0
-      '@marko/runtime-tags': 6.6.2
+      '@marko/compiler': 5.49.1
+      '@marko/runtime-tags': 6.7.0
       app-module-path: 2.2.0
       argly: 1.2.0
       browser-refresh-client: 1.1.4
@@ -4466,9 +4467,9 @@ snapshots:
       self-closing-tags: 1.0.1
       warp10: 2.1.0
 
-  marko@6.6.2:
+  marko@6.7.0:
     dependencies:
-      '@marko/compiler': 5.48.0
+      '@marko/compiler': 5.49.1
       csstype: 3.2.4
       fastest-levenshtein: 1.0.16
       magic-string: 1.5.2
@@ -4678,7 +4679,7 @@ snapshots:
 
   relative-import-path@1.0.1: {}
 
-  resolve-sync@1.3.0:
+  resolve-sync@2.0.0:
     dependencies:
       resolve.exports: 2.0.4
 
